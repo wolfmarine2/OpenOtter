@@ -1,0 +1,9 @@
+OpenOtter
+Copyright 2026 OpenOtter contributors
+
+This project is an independent Rust implementation inspired by the publicly
+documented features of Rakazo (https://github.com/elie222/rakazo), licensed
+under the Apache License, Version 2.0. OpenOtter is maintained independently.
+No source files, branding, or third-party importer code from Rakazo are included.
+
+Rust dependencies are listed in Cargo.lock and retain their respective licenses.

@@ -1,0 +1,24 @@
+services:
+  openotter:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    environment:
+      OPENOTTER_ADMIN_USERNAME: ${OPENOTTER_ADMIN_USERNAME:-admin}
+      OPENOTTER_ADMIN_PASSWORD: ${OPENOTTER_ADMIN_PASSWORD:-}
+      OPENOTTER_SECURE_COOKIES: ${OPENOTTER_SECURE_COOKIES:-false}
+      OPENOTTER_BASE_URL: ${OPENOTTER_BASE_URL:-}
+      OPENOTTER_MODEL: ${OPENOTTER_MODEL:-}
+      OPENOTTER_MODELS: ${OPENOTTER_MODELS:-}
+      OPENOTTER_API_KEY: ${OPENOTTER_API_KEY:-}
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - data:/var/lib/openotter
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+volumes:
+  data:

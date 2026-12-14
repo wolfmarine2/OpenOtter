@@ -1,0 +1,21 @@
+[package]
+name = "openotter-cli"
+description = "Terminal client for OpenOtter"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "openotter"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4.5", features = ["derive", "env", "unicode"] }
+openotter-protocol.workspace = true
+reqwest = { workspace = true, features = ["blocking"] }
+rpassword = "7"
+serde.workspace = true
+serde_json.workspace = true
+shlex = "2"
