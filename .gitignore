@@ -1,0 +1,15 @@
+/target/
+/data/
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
+*-journal
+*-shm
+*-wal
+*.log
+.DS_Store
+__pycache__/
+node_modules/
