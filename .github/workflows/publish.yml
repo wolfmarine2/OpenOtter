@@ -33,7 +33,12 @@ jobs:
           OPENOTTER_ADMIN_PASSWORD="$(openssl rand -hex 24)" docker run --rm -d \
             --name otter-test -p 127.0.0.1:3000:3000 -e OPENOTTER_ADMIN_PASSWORD "$IMAGE"
           trap 'docker stop otter-test' EXIT
-          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3000/api/health | jq -e '.ok'
+          curl --retry 20 --retry-all-errors --retry-delay 1 --max-time 3 -fsS \
+            -o "$RUNNER_TEMP/health.json" http://127.0.0.1:3000/api/health || {
+              docker logs otter-test
+              exit 1
+            }
+          jq -e '.ok == true' "$RUNNER_TEMP/health.json"
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
