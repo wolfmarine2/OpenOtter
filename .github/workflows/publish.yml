@@ -1,0 +1,54 @@
+name: Publish OpenOtter v0.1.0
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency: publish-openotter-0.1.0
+
+jobs:
+  publish:
+    if: github.repository == 'wolfmarine2/OpenOtter' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: ghcr.io/wolfmarine2/openotter:0.1.0
+      REVISION: 3725ffcc0836885a6b90e774d0905cbb2ef63de1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/v0.1.0
+          persist-credentials: false
+      - name: Verify tag and build
+        run: |
+          test "$(git rev-parse HEAD)" = "$REVISION"
+          git archive --prefix=OpenOtter/ --format=zip -o OpenOtter-0.1.0-source.zip HEAD
+          docker build -f deploy/Dockerfile -t "$IMAGE" \
+            --label org.opencontainers.image.source=https://github.com/wolfmarine2/OpenOtter \
+            --label org.opencontainers.image.revision="$REVISION" \
+            --label org.opencontainers.image.version=0.1.0 .
+      - name: Verify first startup
+        run: |
+          OPENOTTER_ADMIN_PASSWORD="$(openssl rand -hex 24)" docker run --rm -d \
+            --name otter-test -p 127.0.0.1:3000:3000 -e OPENOTTER_ADMIN_PASSWORD "$IMAGE"
+          trap 'docker stop otter-test' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3000/api/health | jq -e '.ok'
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish and verify image
+        run: |
+          docker push "$IMAGE"
+          docker pull "$IMAGE"
+          docker tag "$IMAGE" openotter:0.1.0
+          docker save openotter:0.1.0 | gzip -n > OpenOtter-0.1.0-linux-amd64.docker.tar.gz
+          sha256sum OpenOtter-0.1.0-* > OpenOtter-SHA256SUMS.txt
+      - name: Create prerelease
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create v0.1.0 --verify-tag --prerelease --title 'OpenOtter v0.1.0' \
+            --notes-file docs/releases/v0.1.0.md OpenOtter-0.1.0-* OpenOtter-SHA256SUMS.txt
