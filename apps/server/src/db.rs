@@ -6,6 +6,9 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/001_auth.sql"),
     include_str!("../migrations/002_workspace.sql"),
     include_str!("../migrations/003_bot_model.sql"),
+    include_str!("../migrations/004_account.sql"),
+    include_str!("../migrations/005_integrations.sql"),
+    include_str!("../migrations/006_workspace.sql"),
 ];
 
 pub fn open(path: &Path) -> std::result::Result<Connection, Box<dyn std::error::Error>> {

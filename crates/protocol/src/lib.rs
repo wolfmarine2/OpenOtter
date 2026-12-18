@@ -54,6 +54,12 @@ pub struct Message {
     pub author: String,
     pub content: String,
     pub created_at: i64,
+    #[serde(default)]
+    pub reply_to: Option<i64>,
+    #[serde(default)]
+    pub forwarded_to: Option<i64>,
+    #[serde(default)]
+    pub reaction: String,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

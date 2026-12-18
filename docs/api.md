@@ -49,7 +49,32 @@
 | PUT /pages/{id}/share | `{"shared":true}` 开启，`false` 撤销。返回 Page |
 | GET /shared/{share_id} | 无需登录，返回公开页面。浏览器阅读路径为 `/share/{share_id}`，没有 `/api` 前缀 |
 
-`Message` 含 `id, role, author, content, created_at`。角色为 `user` 或 `assistant`。`Run` 含 `id, routine_id, status, output, created_at`。创建运行记录成功时，模型调用失败仍会返回 HTTP 200 和 `status: "error"`。其余状态为 `running` 和 `success`。
+`Message` 含 `id, role, author, content, created_at, reply_to, forwarded_to, reaction`。角色为 `user` 或 `assistant`。`Run` 含 `id, routine_id, status, output, created_at`。创建运行记录成功时，模型调用失败仍会返回 HTTP 200 和 `status: "error"`。其余状态为 `running` 和 `success`。
+
+## 工作区
+
+以下接口均需登录。只有资源所有者可读写。POST 创建和 PUT 更新空间、文件或待办时返回保存后的记录，DELETE 删除返回 `{"ok":true}`。
+
+| 方法与路径 | 请求与结果 |
+| --- | --- |
+| GET /workspace | 返回 spaces、todos、summaries 与最近 50 次任务 activity。每条会话摘要含 id、preview、last_id、unread |
+| GET, POST /spaces · PUT, DELETE /spaces/{id} | 写入 name、color。颜色为 blue、purple、orange、green、pink 或 teal。删除空间只解除分组 |
+| PUT /bots/{id}/space | 传 space_id 或 null |
+| GET, POST /todos · PUT, DELETE /todos/{id} | 写入 bot_id、title（最多 200 字）、details（最多 8000 字）、done |
+| GET, POST /bots/{id}/files · PUT, DELETE /bots/{id}/files/{file_id} | name、content、pinned。每个助手 20 个 UTF-8 文本，单个 64 KiB，模型可读的文件合计 32 KiB |
+| POST /chats/{id}/read | last_id 是当前会话已读的最后一条消息 ID，0 重置为未读 |
+| GET /search?q= | 最近 50 个匹配项，含 id、chat_id、author、content 摘要、created_at |
+| POST /chats/{id}/messages | 另可传 reply_to 引用同会话消息，引用最多 4000 字 |
+| PUT /messages/{id}/reaction | reaction 最多 12 字，空字符串移除 |
+| POST /messages/{id}/forward | 传 bot_id。目标私聊执行成功后写入转发回执，返回 chat_id、bot_id。内容最多 12000 字 |
+| GET, PATCH /settings | 读取或部分更新个人设置，包括 model、memory、theme、language、timezone、voice、notifications、experimental。version 只读 |
+| GET /devices · PATCH, DELETE /devices/{id} | 列出设备、用 name 命名、撤销其他会话。当前会话使用 /logout |
+| GET, POST /organization · PATCH, DELETE /organization/{id} | 列出、用 name 创建和重命名、解散组织 |
+| POST /organization/{id}/members · POST /organization/{id}/accept | 用 username 邀请已注册用户，受邀用户发送空对象接受 |
+| DELETE /organization/{id}/members/{user_id} | 移除成员或退出 |
+| GET /usage · GET /updates | 保留数据的使用统计，或请求 GitHub 检查发布版本。统计不代表供应商计费 |
+
+应用、保管库与审批接口参见[连接应用](integrations.md)。
 
 ## Python 调用示例
 

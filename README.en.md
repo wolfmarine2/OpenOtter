@@ -2,9 +2,15 @@
 
 [简体中文](README.md) · [Architecture](docs/architecture.md) · [API](docs/api.md) · [Deployment](docs/deployment.md)
 
-OpenOtter is a self-hosted AI workspace inspired by [Rakazo](https://github.com/elie222/rakazo). A Rust service embeds a Simplified Chinese Web app and serves a native Rust desktop client and CLI. Each account has its own assistants, chats, scheduled jobs and shareable text pages.
+OpenOtter is a self-hosted AI workspace inspired by [Rakazo](https://github.com/elie222/rakazo). A Rust service embeds a Web app with Chinese and English controls and serves a native Rust desktop client and CLI. Each account has its own assistants, chats, scheduled jobs and shareable text pages.
 
-![OpenOtter workspace](docs/images/workspace.png)
+![OpenOtter workspace](docs/images/workspace-v2.jpg)
+
+## What's new in v0.2.0
+
+The three-pane workspace groups assistants by space and keeps files, to-dos and routines beside each conversation. Quote, react to and forward messages, or enable browser dictation and read-aloud. Settings include session revocation, organization invitations and optional approved webhooks. Files are text records scoped to an assistant. The read-only terminal does not run system commands.
+
+The Linux AMD64 image is `ghcr.io/wolfmarine2/openotter:0.2.0`. Back up the whole data directory before upgrading. The first launch migrates SQLite automatically. Restore the backup before rolling back to v0.1.0.
 
 ## Run locally
 

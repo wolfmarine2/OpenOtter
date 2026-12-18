@@ -1,0 +1,226 @@
+.conversation {
+  --chat-width: min(calc(100% - 56px), 974px);
+  --chat-tint: color-mix(in srgb, var(--fg) 6%, var(--bg));
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  position: relative;
+  isolation: isolate;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--fg);
+  container-type: inline-size;
+}
+.ot-chat-head {
+  position: absolute;
+  display: flex;
+  align-items: start;
+  justify-content: center;
+  inset: 0 8px auto 0;
+  z-index: 3;
+  padding-top: 6px;
+  height: 74px;
+  background: linear-gradient(to bottom, var(--bg), color-mix(in srgb, var(--bg) 82%, transparent) 35%, transparent);
+  pointer-events: none;
+}
+.ot-chat-head > * { pointer-events: auto; }
+.ot-chat-head .mobile { position: absolute; left: 12px; }
+.ot-title, .ot-chat-head .mobile, .ot-tool.ot-jump {
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+  box-shadow: 0 2px 9px #0000000d, 0 0 1px #0000001a;
+  height: 37px;
+  border-radius: 26px;
+}
+.ot-title { padding: 0 15px 0 9px; gap: 9px; max-width: calc(100% - 116px); font-size: 15px; font-weight: 600; }
+.ot-title > span:last-child, .ot-replying span, .ot-quote, .ot-members button {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.ot-title:hover, .ot-tool:hover, .ot-receipt:hover, .ot-pop button:hover, .ot-pop button[aria-pressed=true], .ot-destinations button:hover { background: var(--hover); color: var(--fg); }
+.thread {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 70px 20px;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 47%, transparent) transparent;
+}
+.messages, .composer {
+  width: var(--chat-width);
+  margin-inline: auto;
+}
+.messages { padding-block: 62px 8px; font-size: 15px; }
+.messages time { display: block; color: var(--muted); font-size: 12px; text-align: center; margin: 21px auto 6px; }
+.messages time:first-child { margin-top: 8px; }
+.ot-intro { display: grid; place-items: center; gap: 14px; text-align: center; margin: 19vh auto 0; max-width: 445px; }
+.ot-intro > div { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.ot-intro p { max-height: 24vh; overflow: auto; white-space: pre-wrap; }
+.ot-intro > * { overflow-wrap: anywhere; max-width: 100%; }
+.message { display: flex; justify-content: flex-start; margin: 8px 0; }
+.message.own { justify-content: flex-end; }
+.ot-bubble-wrap {
+  position: relative;
+  min-width: 0;
+  max-width: min(76%, 633px);
+}
+.ot-bubble {
+  padding: 10px 16px;
+  background: var(--chat-tint);
+  line-height: 1.5;
+  border-radius: 21px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.own .ot-bubble { color: #fff; background: var(--blue); }
+.ot-text { white-space: pre-wrap; }
+.ot-by { color: var(--muted); font-size: 13px; display: flex; gap: 6px; align-items: center; padding: 3px 6px 5px; }
+.ot-tool {
+  color: var(--muted);
+  border: 0;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  flex: none;
+  border-radius: 50%;
+}
+.ot-tools {
+  position: absolute;
+  inset-inline-start: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  padding: 6px 3px;
+  opacity: 0;
+  transition: opacity .13s;
+}
+.own .ot-tools { inset-inline-start: auto; inset-inline-end: 100%; }
+.message:hover .ot-tools, .message:focus-within .ot-tools, .ot-tools:has([aria-pressed=true]) { opacity: 1; }
+.ot-tools .ot-tool { width: 30px; height: 30px; }
+.ot-tools svg { width: 16px; height: 16px; }
+.ot-react { background: var(--panel); padding: 2px 6px; box-shadow: 0 1px 5px #0001; margin: -5px 9px 0; border: 1px solid var(--line); border-radius: 16px; }
+.own .ot-react { float: right; }
+.ot-quote { display: block; text-align: left; max-width: 100%; padding: 4px 9px; margin: 1px 0 7px; border-radius: 5px; background: #0001; border-inline-start: 3px solid currentColor; opacity: .85; font-size: 13px; }
+.ot-receipt { display: flex; margin: 6px auto; padding: 3px 8px; gap: 6px; font-size: 13px; color: var(--muted); font-weight: 400; overflow-wrap: anywhere; }
+.ot-wait { padding: 6px 12px; color: var(--muted); font-size: 14px; }
+.ot-wait i { display: inline-block; height: 4px; width: 4px; border-radius: 50%; background: currentColor; margin-inline-start: 4px; animation: ot-thinking 1s ease infinite alternate; }
+.ot-wait i:nth-child(2) { animation-delay: .15s; }
+.ot-wait i:nth-child(3) { animation-delay: .3s; }
+@keyframes ot-thinking { from { opacity: .3; } to { opacity: 1; transform: translateY(-3px); } }
+
+/* Message typography */
+.ot-md > * { margin: .55em 0 0; }
+.ot-md > :first-child { margin-top: 0; }
+.ot-md p { color: inherit; white-space: pre-wrap; }
+.ot-md strong { font-weight: 650; }
+.ot-md h3:not(:first-child) { margin-top: .85em; }
+.ot-md h3 { font-size: 17px; font-weight: 680; }
+.ot-md .ot-h1 { font-size: 19px; }
+.ot-md ul, .ot-md ol { padding-inline-start: 1.5em; }
+.ot-md li + li { margin-top: .25em; }
+.ot-md li::marker { color: var(--muted); }
+.ot-md code { background: color-mix(in srgb, var(--fg) 5%, transparent); font: .89em/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; padding: .07em .3em; border: 1px solid color-mix(in srgb, var(--fg) 8%, transparent); border-radius: 4px; }
+.ot-md blockquote { border-inline-start: 3px solid var(--muted); margin-inline: 0; padding-inline-start: 12px; }
+.ot-md hr { border: 0; height: 1px; background: var(--muted); opacity: .4; }
+.ot-md a { color: color-mix(in srgb, var(--blue) 78%, var(--fg)); text-decoration: underline; text-underline-offset: 3px; }
+.ot-md .ot-code { border-radius: 12px; color: var(--fg); background: var(--panel); }
+.ot-code > div { display: flex; align-items: center; justify-content: space-between; padding-inline-start: 14px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--line); }
+.ot-code button { font-size: 12px; }
+.ot-code pre { padding: 12px 14px; margin: 0; overflow-x: auto; max-height: 55vh; }
+.ot-code code { padding: 0; background: none; border: none; }
+.ot-table { overflow: auto; }
+.ot-table table { border-collapse: collapse; min-width: 100%; text-align: start; }
+.ot-table :is(th, td) { padding: 6px 10px; border: 1px solid color-mix(in srgb, var(--fg) 15%, transparent); min-width: 5em; }
+
+/* Composer and floating menus */
+.composer {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: 6px;
+  padding: 4px 0 max(23px, env(safe-area-inset-bottom));
+  background: var(--bg);
+}
+.composer::before {
+  content: "";
+  position: absolute;
+  inset: -28px 0 auto;
+  height: 28px;
+  pointer-events: none;
+  background: linear-gradient(transparent, var(--bg));
+}
+.ot-compose {
+  display: flex;
+  gap: 9px;
+  border: 1px solid var(--line);
+  border-radius: 27px;
+  align-items: flex-end;
+  padding: 8px 10px;
+  background: var(--panel);
+  min-width: 0;
+}
+.ot-compose:focus-within { border-color: color-mix(in srgb, var(--fg) 16%, var(--line)); }
+.ot-compose textarea, .ot-compose textarea:focus {
+  resize: none;
+  box-shadow: none;
+  margin: 0;
+  padding: 5px 6px;
+  line-height: 24px;
+  background: transparent;
+  border: 0;
+  max-height: min(28vh, 226px);
+  min-height: 34px;
+  scrollbar-width: thin;
+}
+.ot-compose textarea::placeholder { color: var(--muted); }
+.ot-plus { background: var(--chat-tint); color: var(--fg); }
+.ot-mic { border: 1px solid var(--line); color: var(--fg); }
+.ot-accent { background: var(--blue); color: #fff; width: 32px; height: 32px; margin: 1px; }
+.ot-accent:hover { color: #fff; background: color-mix(in srgb, var(--blue), #000 10%); }
+.ot-tool[aria-pressed=true] { background: #de4c47; color: white; }
+.ot-jump { position: absolute; top: -14px; left: 50%; transform: translate(-50%,-100%); width: 37px; }
+.ot-members { display: flex; overflow-x: auto; scrollbar-width: thin; gap: 4px; }
+.ot-members button { padding: 4px 8px; font-size: 13px; flex: none; max-width: 80%; color: var(--muted); }
+.ot-replying { display: flex; justify-content: space-between; align-items: center; border-radius: 12px; padding: 3px 6px 3px 14px; background: var(--soft); font-size: 14px; }
+.ot-pop {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  color: var(--fg);
+  background: var(--panel);
+  box-shadow: 0 6px 24px #0002;
+  padding: 6px;
+  max-height: min(80dvh, 420px);
+  max-width: calc(100vw - 16px);
+  overflow: auto;
+}
+.ot-pop > button, .ot-destinations button { width: 100%; justify-content: flex-start; gap: 10px; font-weight: 450; }
+.ot-pop > small { padding: 6px 13px; display: block; font-size: 12px; }
+.ot-emojis { display: flex; gap: 2px; }
+.ot-emojis button { padding: 4px 6px; font-size: 20px; }
+.ot-destinations { max-height: 48vh; overflow-y: auto; }
+.ot-excerpt { white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px; border-radius: 12px; background: var(--soft); max-height: 20vh; overflow-y: auto; }
+
+@container (max-width: 580px) {
+  .messages, .composer { width: calc(100% - 26px); }
+  .ot-bubble-wrap { max-width: 88%; }
+  .ot-bubble { padding: 10px 13px; border-radius: 18px; }
+  .ot-compose { gap: 3px; padding: 7px; }
+  .ot-compose textarea { font-size: 16px; }
+  .composer { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  .ot-tools, .own .ot-tools { position: static; transform: none; opacity: 1; padding: 0 4px; }
+  .own .ot-tools { justify-content: flex-end; }
+  .ot-tools .ot-tool { width: 31px; height: 31px; }
+}
+@media (hover: none) { .ot-tools { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ot-wait i { animation: none; } }

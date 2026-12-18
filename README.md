@@ -1,15 +1,19 @@
 # OpenOtter
 
-[English](README.en.md) · [部署与备份](docs/deployment.md) · [API](docs/api.md) · [贡献指南](CONTRIBUTING.md)
+[English](README.en.md) · [手机端效果](docs/images/mobile-v2.jpg) · [部署与备份](docs/deployment.md) · [API](docs/api.md) · [贡献指南](CONTRIBUTING.md)
 
 OpenOtter 是一个可自托管的多用户 AI 助手工作区。用 Rust 编写的服务端、原生桌面客户端和命令行客户端共用一套协议。Web 应用随服务端一起发布，手机也可以直接使用。
 
-![OpenOtter 中文登录页面](docs/images/login.png)
+![三栏工作区，示例对话来自本地测试数据](docs/images/workspace-v2.jpg)
 
 你可以给写作助手和审稿助手分别设置角色、长期记忆和模型，在一个群聊中让它们依次处理同一篇稿件。用 `@审稿助手` 指定回复人。把满意的回复保存为页面后，可以通过可撤销的只读链接分享。
 
 | 功能 | 使用方式 |
 | --- | --- |
+| 工作区 | 空间、助手分组、关键词搜索、未读标记、通知、按助手管理的待办和文件 |
+| 消息 | 引用、表情、转发回执。Web 另有 Markdown、文本附件、听写与朗读 |
+| 个人设置 | 主题、图标、密度、语言、时区、模型、共享记忆、设备、组织、用量与版本检查 |
+| 连接应用 | [公开 GitHub 仓库查询、出站 Webhook 审批和加密凭据](docs/integrations.md) |
 | 超级管理员 | 初始化首个账号，创建用户、调整角色、停用账户、重置他人密码、查看审计日志 |
 | 多用户隔离 | 助手、聊天记录、任务和页面按账号存储。管理接口不提供其他用户的工作区内容 |
 | 模型和记忆 | 部署者配置 OpenAI 兼容接口与模型列表，用户为每位助手选择模型并维护记忆 |
@@ -20,7 +24,20 @@ OpenOtter 是一个可自托管的多用户 AI 助手工作区。用 Rust 编写
 
 ## 快速开始
 
-以下两种方式任选其一。首次启动需要一个 12 至 256 个字符的管理员密码，默认用户名为 `admin`。系统不开放自助注册。
+首次启动需要一个 12 至 256 个字符的管理员密码，默认用户名为 `admin`。系统不开放自助注册。
+
+### 使用预构建镜像
+
+```bash
+docker pull ghcr.io/wolfmarine2/openotter:0.2.0
+read -rsp '设置初始管理员密码：' OPENOTTER_ADMIN_PASSWORD && echo
+OPENOTTER_ADMIN_PASSWORD="$OPENOTTER_ADMIN_PASSWORD" docker run -d --name openotter \
+  -e OPENOTTER_ADMIN_PASSWORD -p 127.0.0.1:3000:3000 \
+  -v openotter-data:/var/lib/openotter ghcr.io/wolfmarine2/openotter:0.2.0
+unset OPENOTTER_ADMIN_PASSWORD
+```
+
+浏览器访问 [http://127.0.0.1:3000](http://127.0.0.1:3000)。正式使用前应保留数据卷，移除初始化密码后重建容器。升级现有实例请先阅读 [v0.2.0 迁移说明](docs/releases/v0.2.0.md)。
 
 ### Docker Compose
 
@@ -68,13 +85,13 @@ cargo run --locked -p openotter-server
 
 ## 开始使用
 
-![新建助手与工作区导航](docs/images/workspace.png)
+![工作区设置](docs/images/settings-v2.jpg)
 
-1. 超级管理员从「用户管理」创建日常使用的普通账号。登录后在「我的助手」里选择模板或自定义角色。
-2. 选择「开始对话」，或在「新建对话」中勾选多个助手。点击助手名可插入点名标记。
-3. 在「定时任务」中填写提示词并设定执行间隔。可以先暂停定时执行，再手动运行验证内容与费用。
-4. 点击助手回复下的「保存为页面」，检查正文后再开启链接分享。关闭分享会使原链接失效。
-5. 原生客户端可在另一个终端启动。跨设备操作后，点击刷新或同步以获取最新数据。
+1. 点击左下角头像进入「用户管理」，用超级管理员账号创建普通账号。普通账号可独立创建空间和助手。
+2. 选择「创建示例团队」或创建自己的助手。在左侧点选助手进入私聊，使用「＋」创建多人群聊。点击消息旁的更多菜单可转发给另一位助手或保存为页面。
+3. 点击聊天顶部的助手名切换详情面板。点击「电脑」导入资料并选择是否让模型读取。在「例行任务」里设定时间间隔，在「待办」里维护清单。
+4. 点击头像进入「账号设置」。模型、记忆、时区和外观等设置按账户保存。组织邀请需要对方接受，成员身份不会授予读取他人聊天的权限。
+5. 可从[预发布页](https://github.com/wolfmarine2/OpenOtter/releases/tag/v0.2.0)下载适配 Windows、macOS、Linux 的桌面和命令行客户端，也可以用 Cargo 启动。跨设备操作后，点击刷新或同步以获取最新数据。
 
 | 客户端 | 入口 |
 | --- | --- |
@@ -99,6 +116,6 @@ tests/             HTTP 集成测试和浏览器测试
 
 ## 版本范围与许可
 
-OpenOtter 参照 [Rakazo](https://github.com/elie222/rakazo) 的公开功能进行独立实现。当前版本面向单机自托管。群聊参与者为同一账号下的助手，记忆由用户维护。远程电脑与浏览器沙箱、自动委派子代理、第三方应用市场与 MCP、实时语音通话、原生手机应用、动态仪表盘及上游数据库迁移尚未实现。完整范围见[架构与取舍](docs/architecture.md)。
+OpenOtter 参照 [Rakazo](https://github.com/elie222/rakazo) 的公开功能进行独立实现。当前版本面向单机自托管。群聊参与者为同一账号下的助手，记忆由用户维护。「电脑」提供文件管理和只读文件命令，不接入宿主机 Shell。转发需要用户操作。语音依赖浏览器，暂不支持持续双向通话。完整范围见[架构与取舍](docs/architecture.md)。
 
 项目采用 [Apache License 2.0](LICENSE)。请参阅 [NOTICE](NOTICE)、[安全说明](SECURITY.md) 和 [更新记录](CHANGELOG.md)。

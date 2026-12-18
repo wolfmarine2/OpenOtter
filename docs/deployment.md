@@ -17,9 +17,15 @@
 | OPENOTTER_MODEL | 空 | 默认模型 ID |
 | OPENOTTER_MODELS | 空 | 同一服务的其他允许模型，英文逗号分隔 |
 | OPENOTTER_API_KEY | 空 | 可选 Bearer 密钥，仅由服务端使用 |
+| OPENOTTER_VAULT_KEY | 空 | 64 位十六进制密钥，用 `openssl rand -hex 32` 生成，单独保管和备份 |
+| OPENOTTER_WEBHOOK_URLS | 空 | 允许的完整 HTTPS 地址，英文逗号分隔。详见[应用连接](integrations.md) |
 | OPENOTTER_SERVER | `http://127.0.0.1:3000` | 桌面与命令行客户端连接的服务器根地址 |
 
 首次启动后移除初始化密码。推荐使用单独的日常账号，并为应急恢复保留另一个受信任的超级管理员。现有账户的密码只能从个人设置或由其他管理员重置。重新设置初始化变量不会覆盖账户。
+
+## 从 0.1.0 升级
+
+先按下文备份数据库，停止所有旧进程，再将镜像改为 `ghcr.io/wolfmarine2/openotter:0.2.0` 并沿用原卷。首次启动会在一个事务中执行迁移 004–006。检查能否登录、打开旧聊天和查阅旧任务。降级前须还原升级前的备份，切勿手动改写 `PRAGMA user_version`。启用保管库时，丢失密钥会导致凭据无法恢复。
 
 ## 模型接入
 

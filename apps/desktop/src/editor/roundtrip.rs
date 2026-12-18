@@ -80,7 +80,38 @@ fn desktop_server_roundtrip() {
         panic!()
     };
     assert!(
-        matches!(send(Request::Send(chat.id, "你好".into())), Update::Sent(_, turn) if turn.len() == 2 && turn[1].author == bot.name)
+        matches!(send(Request::Send(chat.id, "你好".into(), None)), Update::Sent(_, turn) if turn.len() == 2 && turn[1].author == bot.name)
+    );
+    let Update::History(_, messages) = send(Request::Messages(chat.id)) else {
+        panic!()
+    };
+    let original = messages[1].id;
+    assert!(matches!(
+        send(Request::React(original, "👍".into())),
+        Update::Reacted(_, _)
+    ));
+    assert!(
+        matches!(send(Request::Send(chat.id, "继续".into(), Some(original))), Update::Sent(_, turn) if turn[0].reply_to == Some(original))
+    );
+    let todo = Dialog::Todo(Todo {
+        id: 0,
+        title: "核对结果".into(),
+        details: "查看所有测试".into(),
+        bot_id: bot.id,
+        done: false,
+    });
+    let Update::Todo(todo) = send(todo.submit()) else {
+        panic!()
+    };
+    assert!(
+        matches!(send(Request::Refresh), Update::Synced(w) if w.board.todos[0].id == todo.id && !w.board.summaries[0].unread)
+    );
+    assert!(matches!(
+        send(Request::Delete(Resource::Todo(todo.id))),
+        Update::Deleted(Resource::Todo(_))
+    ));
+    assert!(
+        matches!(send(Request::Settings(json!({"density":"compact"}))), Update::Settings(p) if p.density == "compact")
     );
     let job = Dialog::Routine {
         id: 0,

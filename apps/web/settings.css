@@ -1,0 +1,180 @@
+/* Settings are a separate, focus-trapped dialog. Its navigation stays put while
+   the active page scrolls. All lengths scale together on large displays. */
+#preferences {
+  font-size: clamp(14px, 1.26vw, 19px);
+  --prefs-pad: 2.45em;
+  --prefs-gap: 1.3em;
+  --prefs-border: color-mix(in srgb, var(--fg) 13%, var(--panel));
+  --prefs-fill: color-mix(in srgb, var(--fg) 6%, var(--panel));
+  --prefs-secondary: color-mix(in srgb, var(--fg) 70%, var(--panel));
+  width: min(94vw, 74em);
+  height: min(94dvh, 60em);
+  max-width: 100vw;
+  max-height: 100dvh;
+  position: fixed;
+  margin: auto;
+  color: var(--fg);
+  background: var(--panel);
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: 1.5em;
+  box-shadow: 0 1em 4em #0003, 0 0 0 1px #0001;
+}
+#preferences[open] {display: grid; grid-template-columns: 23% minmax(0,1fr); grid-template-rows: minmax(0,1fr)}
+#preferences::backdrop {background: rgb(0 0 0 / .47); backdrop-filter: blur(5px)}
+#preferences :is(.prefs-heading,.prefs-nav,.prefs-section) button {
+  font-size: 1em;
+  line-height: 1.4;
+  font-weight: 500;
+  padding: .48em .83em;
+  border-radius: .85em;
+  border: 0;
+  white-space: nowrap;
+}
+#preferences :is(.prefs-heading,.prefs-nav,.prefs-section) button:hover {background-color: var(--prefs-fill)}
+#preferences :is(.prefs-heading,.prefs-nav,.prefs-section) button:focus-visible {outline: 2px solid var(--blue); outline-offset: 1px}
+#preferences .prefs-nav {
+  display: flex;
+  flex-direction: column;
+  gap: .28em;
+  padding: 1.25em .92em;
+  background: var(--soft);
+  border-right: 1px solid var(--prefs-border);
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+#preferences .prefs-nav button {
+  flex: none;
+  gap: .75em;
+  align-items: center;
+  justify-content: flex-start;
+  font-weight: 400;
+  text-align: start;
+  color: var(--prefs-secondary);
+  font-size: 1.06em;
+  min-height: 2.7em;
+  white-space: normal;
+}
+#preferences .prefs-nav button[aria-current] {background: var(--hover); color: var(--fg); font-weight: 500}
+.prefs-nav svg, .prefs-heading svg {width: 1.14em; height: 1.14em}
+.prefs-panel {display: grid; grid-template-rows: auto minmax(0,1fr); min-width: 0}
+.prefs-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.95em var(--prefs-pad) 1.4em;
+  border-bottom: 1px solid var(--prefs-border);
+}
+.prefs-heading h2 {font-size: 1.72em; font-weight: 620; letter-spacing: -.02em}
+#preferences .prefs-heading button {padding: .55em; border-radius: 50%}
+.prefs-content {
+  padding: 2em var(--prefs-pad) 3em;
+  overflow: auto;
+  scrollbar-color: color-mix(in srgb, var(--fg) 23%,transparent) transparent;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.prefs-section + .prefs-section {margin-top: 2.65em}
+#preferences .prefs-section h3 {font-size: 1.32em; margin: 0 0 .7em; font-weight: 550; color: var(--fg)}
+.prefs-card {border: 1px solid var(--prefs-border); border-radius: 1.25em}
+.prefs-card > * + * {border-top: 1px solid var(--prefs-border)}
+.prefs-row, .prefs-block {min-width: 0; padding: .92em 1.27em; overflow-wrap: anywhere}
+.prefs-row, .prefs-meta {display: flex; align-items: center; justify-content: space-between; gap: .8em}
+.prefs-row {min-height: 4.77em; font-size: 1.04em}
+.prefs-row > * {min-width: 0}
+#preferences .prefs-row button.prefs-action {font-size: .96em; font-weight: 550; overflow-wrap: anywhere; white-space: normal}
+.prefs-meta {margin-top: .62em; font-size: .94em}
+.prefs-note, #preferences .prefs-section small {font-size: .86em; color: var(--prefs-secondary); font-weight: 400}
+.prefs-note {margin: .65em .3em 0}
+.prefs-segment {flex: none; display: inline-flex; padding: .28em; gap: .06em; background: var(--prefs-fill); border-radius: 1em}
+#preferences .prefs-segment button {font-weight: 560; font-size: .95em; padding: .57em .83em}
+#preferences .prefs-segment button[aria-pressed=true] {background: var(--panel); box-shadow: 0 1px 5px #0002, 0 1px 1px #0001}
+.prefs-select {width: min(60%,17em); flex-shrink: 0; position: relative}
+#preferences .prefs-section :is(select,input:not([type=checkbox]),textarea) {
+  font-size: 1em;
+  line-height: 1.37;
+  background: var(--panel);
+  border: 1px solid color-mix(in srgb, var(--fg) 23%, var(--panel));
+  border-radius: .95em;
+  padding: .5em .98em;
+  color: var(--fg);
+}
+#preferences .prefs-section :is(select,input:not([type=checkbox]),textarea):focus {border-color: var(--blue); box-shadow: 0 0 0 3px color-mix(in srgb,var(--blue) 16%, transparent)}
+#preferences .prefs-section .prefs-select select {appearance: none; cursor: pointer; padding-right: 2.65em; text-overflow: ellipsis}
+.prefs-select > svg {position: absolute; top: 50%; transform: translateY(-50%); right: .93em; color: var(--prefs-secondary); width: 1.16em; height: 1.16em; pointer-events: none}
+.prefs-style {display: inline-flex; align-items: center; gap: .69em; position: relative; padding: .3em .45em; border-radius: .7em; font-size: .95em; font-weight: 550}
+.prefs-style:hover {background: var(--prefs-fill)}
+.prefs-style > svg:first-child,.prefs-style > img {width: 2em; height: 2em; filter: drop-shadow(0 1px 1px #0003)}
+.prefs-style > svg:not(:first-child) {width: 1em; height: 1em; color: var(--prefs-secondary)}
+#preferences .prefs-style select {position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer}
+.prefs-style:focus-within {outline: 2px solid var(--blue)}
+.prefs-icon-row {padding-block: 1.08em}
+.prefs-icons {display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); width: min(67%,21.25em); gap: .62em}
+#preferences .prefs-icons button {border-radius: 30%; aspect-ratio: 1; padding: 0; min-width: 0}
+#preferences .prefs-icons img {width: 100%; height: auto}
+#preferences .prefs-icons button[aria-pressed=true] {outline: .15em solid var(--fg); outline-offset: .16em}
+#preferences .prefs-icons button:focus-visible {outline-color: var(--blue)}
+#preferences .prefs-icons button:hover img {transform: translateY(-1px)}
+#preferences .prefs-toggle {
+  cursor: pointer;
+  appearance: none;
+  width: 2.6em;
+  height: 1.56em;
+  border-radius: 2em;
+  background: color-mix(in srgb, var(--fg) 24%, var(--panel));
+  margin: 0;
+  padding: .15em;
+}
+#preferences .prefs-toggle::before {content: ""; display: block; width: 1.26em; height: 1.26em; border-radius: 50%; background: white; box-shadow: 0 1px 3px #0002; transition: transform .16s ease}
+#preferences .prefs-toggle:checked {background: var(--blue)}
+#preferences .prefs-toggle:checked::before {transform: translateX(1.04em)}
+.prefs-speed {display: flex; width: min(17em,58%); align-items: center; gap: 1em}
+#preferences .prefs-section .prefs-speed input[type=range] {accent-color: var(--blue); cursor: pointer; padding: 0; border: 0}
+.prefs-speed output {font-variant-numeric: tabular-nums; flex: none; width: 3em}
+#preferences .prefs-section form {gap: 1em}
+#preferences .prefs-section label {font-size: 1em; font-weight: 500}
+#preferences .prefs-inline {display: flex; gap: .5em; flex-wrap: wrap; align-items: center}
+#preferences .prefs-inline input {flex: 1 1 9em}
+#preferences .prefs-inline select {width: auto}
+#preferences .prefs-section button.prefs-save {background: var(--fg); color: var(--bg); padding-inline: 1.1em}
+#preferences .prefs-section button.prefs-save:hover {opacity: .84}
+#preferences .prefs-danger {color: #df4e4e}
+#preferences .prefs-section a {color: var(--blue)}
+#preferences .prefs-section a:hover {text-decoration: underline}
+#preferences .prefs-notice:not(:empty) {
+  position: absolute; bottom: 1.4em; left: 50%; transform: translateX(-50%); max-width: 90%;
+  padding: .6em 1em; border-radius: .85em; color: var(--bg); background: var(--fg); pointer-events: none;
+  box-shadow: 0 6px 18px #0002;
+}
+#preferences[aria-busy=true] :is(.prefs-nav,.prefs-section) {pointer-events: none; opacity: .76}
+@media(max-width: 920px) {
+  #preferences {--prefs-pad: 1.5em}
+  #preferences[open] {grid-template-columns: minmax(175px,23%) minmax(0,1fr)}
+  #preferences .prefs-nav {padding-inline: .6em}
+  #preferences .prefs-nav button {padding-inline: .75em}
+}
+@media(max-width: 740px) {
+  #preferences {--prefs-pad: 1em; width: 100%; height: 100dvh; border-radius: 0; font-size: 15px}
+  #preferences[open] {grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr)}
+  #preferences .prefs-nav {flex-direction: row; padding: max(.6em,env(safe-area-inset-top)) .6em .55em; border: 0; border-bottom: 1px solid var(--prefs-border); scrollbar-width: none}
+  #preferences .prefs-nav button {font-size: .96em; gap: .5em}
+  .prefs-heading {padding: .75em var(--prefs-pad)}
+  .prefs-heading h2 {font-size: 1.4em}
+  .prefs-content {padding-top: 1em}
+  .prefs-section + .prefs-section {margin-top: 1.6em}
+  #preferences .prefs-section h3 {font-size: 1.13em; margin-bottom: .52em}
+  .prefs-row, .prefs-block {font-size: 1em; padding: .79em .85em; min-height: 3.8em}
+  .prefs-row, .prefs-meta {flex-wrap: wrap; gap: .65em}
+  .prefs-icon-row {align-items: start; flex-direction: column; gap: .9em}
+  .prefs-icons {width: min(100%,22em); gap: .7em}
+  .prefs-select {width: min(68%,16.5em)}
+  #preferences .prefs-section :is(select,input:not([type=checkbox]),textarea) {font-size: 16px}
+}
+@media(max-width: 385px) {
+  #preferences .prefs-segment button {font-size: .9em; padding-inline: .5em}
+  .prefs-icons {gap: .54em}
+  #preferences .prefs-section .prefs-select select {padding-left: .55em; padding-right: 1.8em}
+  .prefs-select > svg {right: .6em}
+}

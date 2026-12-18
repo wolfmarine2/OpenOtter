@@ -2267,7 +2267,7 @@ checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
 name = "openotter-cli"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "clap",
  "openotter-protocol",
@@ -2280,7 +2280,7 @@ dependencies = [
 
 [[package]]
 name = "openotter-desktop"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ab_glyph",
  "chrono",
@@ -2293,14 +2293,14 @@ dependencies = [
 
 [[package]]
 name = "openotter-protocol"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "openotter-server"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "argon2",
  "axum",
@@ -2309,8 +2309,10 @@ dependencies = [
  "openotter-protocol",
  "rand 0.8.8",
  "reqwest",
+ "ring",
  "rusqlite",
  "rust-embed",
+ "semver",
  "serde",
  "serde_json",
  "sha2 0.10.9",

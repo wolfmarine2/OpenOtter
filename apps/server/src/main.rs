@@ -1,12 +1,15 @@
 //! OpenOtter's HTTP API, embedded Web application and routine worker.
+mod account;
 mod auth;
 mod bots;
 mod chats;
 mod db;
 mod error;
+mod integrations;
 mod model;
 mod pages;
 mod routines;
+mod workspace;
 
 use std::{
     env,
@@ -150,6 +153,9 @@ fn app(state: AppState) -> Router {
         .route("/api/health", get(async || ok()))
         .route("/api/info", get(info))
         .merge(auth::routes())
+        .merge(account::routes())
+        .merge(integrations::routes())
+        .merge(workspace::routes())
         .merge(bots::routes())
         .merge(chats::routes())
         .merge(pages::routes())

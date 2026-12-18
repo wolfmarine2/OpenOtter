@@ -1,5 +1,5 @@
 use crate::{
-    api::{Request, Resource},
+    api::{Preferences, Request, Resource, Todo},
     theme::{RED, card, danger, field, hint, multiline, primary},
 };
 use eframe::egui::{self, Modal, ScrollArea, Ui};
@@ -7,6 +7,16 @@ use openotter_protocol::{Bot, Chat, Page, Routine, User};
 use serde_json::json;
 
 pub enum Dialog {
+    Todo(Todo),
+    Settings {
+        server: String,
+        tab: usize,
+        display_name: String,
+        email: String,
+        memory: String,
+        model: String,
+        compact: bool,
+    },
     Bot {
         id: i64,
         name: String,
@@ -48,6 +58,18 @@ pub enum Dialog {
 }
 
 impl Dialog {
+    pub fn settings(server: &str, prefs: &Preferences) -> Self {
+        Self::Settings {
+            server: server.to_owned(),
+            tab: 0,
+            display_name: prefs.display_name.clone(),
+            email: prefs.email.clone(),
+            memory: prefs.memory.clone(),
+            model: prefs.model.clone(),
+            compact: prefs.density == "compact",
+        }
+    }
+
     pub fn bot(bot: Option<&Bot>) -> Self {
         Self::Bot {
             id: bot.map_or(0, |b| b.id),
@@ -99,6 +121,9 @@ impl Dialog {
 
     fn heading(&self) -> &'static str {
         match self {
+            Self::Todo(t) if t.id == 0 => "新建待办",
+            Self::Todo(_) => "编辑待办",
+            Self::Settings { .. } => "设置",
             Self::Bot { id: 0, .. } => "新建助手",
             Self::Bot { .. } => "编辑助手",
             Self::Chat { id: 0, .. } => "新建对话",
@@ -118,6 +143,70 @@ impl Dialog {
 
     fn fields(&mut self, ui: &mut Ui, bots: &[Bot], models: &[String]) {
         match self {
+            Self::Todo(item) => {
+                field(ui, &mut item.title, "待办标题", false);
+                multiline(ui, &mut item.details, "详情", 6);
+                ui.checkbox(&mut item.done, "已完成");
+            }
+            Self::Settings {
+                server,
+                tab,
+                display_name,
+                email,
+                memory,
+                model,
+                compact,
+            } => {
+                let tabs = [
+                    ("通用", "general"),
+                    ("模型", "models"),
+                    ("审批", "approvals"),
+                    ("保管库", "vault"),
+                    ("电脑和手机", "devices"),
+                    ("组织", "organization"),
+                    ("空间", "spaces"),
+                    ("记忆", "memory"),
+                    ("语音", "voice"),
+                    ("用量", "usage"),
+                    ("实验室", "labs"),
+                    ("更新", "updates"),
+                ];
+                ui.horizontal_top(|ui| {
+                    ui.vertical(|ui| {
+                        ui.set_width(138.);
+                        ui.spacing_mut().item_spacing.y = 4.;
+                        for (index, (name, _)) in tabs.iter().enumerate() {
+                            ui.selectable_value(tab, index, *name);
+                        }
+                    });
+                    ui.separator();
+                    ui.vertical(|ui| {
+                        ui.set_width(ui.available_width());
+                        let (name, route) = tabs[*tab];
+                        ui.heading(name);
+                        match route {
+                            "general" => {
+                                field(ui, display_name, "显示名称", false);
+                                field(ui, email, "邮箱", false);
+                                ui.checkbox(compact, "紧凑侧栏");
+                            }
+                            "models" => {
+                                ui.radio_value(model, String::new(), "跟随实例设置");
+                                for name in models {
+                                    ui.radio_value(model, name.clone(), name);
+                                }
+                            }
+                            "memory" => multiline(ui, memory, "所有助手共享的记忆", 6),
+                            _ => {
+                                ui.label(hint(format!("在浏览器中管理「{name}」。")));
+                            }
+                        }
+                        ui.add_space(12.);
+                        ui.label(hint("浏览器使用独立登录。更改后请同步工作区。"));
+                        ui.hyperlink_to("打开完整设置 ↗", format!("{server}/#settings/{route}"));
+                    });
+                });
+            }
             Self::Bot {
                 name,
                 model,
@@ -231,8 +320,20 @@ impl Dialog {
         }
     }
 
-    fn submit(&self) -> Request {
+    pub fn submit(&self) -> Request {
         match self {
+            Self::Todo(item) => Request::Save(Resource::Todo(item.id), json!(item)),
+            Self::Settings {
+                display_name,
+                email,
+                memory,
+                model,
+                compact,
+                ..
+            } => Request::Settings(json!({
+                "display_name":display_name, "email":email, "memory":memory, "model":model,
+                "density": if *compact { "compact" } else { "comfortable" }
+            })),
             Self::Bot {
                 id,
                 name,
@@ -302,7 +403,8 @@ impl Dialog {
         let dialog = Modal::new(heading.into())
             .frame(card().inner_margin(24))
             .show(ctx, |ui| {
-                ui.set_width(470.);
+                let settings = matches!(self, Self::Settings { .. });
+                ui.set_width(if settings { 730. } else { 470. });
                 ui.heading(heading);
                 ui.separator();
                 if busy {
