@@ -1,15 +1,15 @@
 //! OpenOtter's HTTP API, embedded Web application and routine worker.
 mod account;
-mod integrations;
-mod workspace;
 mod auth;
 mod bots;
 mod chats;
 mod db;
 mod error;
+mod integrations;
 mod model;
 mod pages;
 mod routines;
+mod workspace;
 
 use std::{
     env,

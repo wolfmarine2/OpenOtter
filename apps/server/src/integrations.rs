@@ -244,7 +244,15 @@ async fn propose(
                 "INSERT INTO approvals(owner_id,target,secret_id,secret_name,title,input,status,
                  created_at,updated_at) VALUES(?,?,?,?,?,?,'pending',?7,?7)
                  RETURNING id,target,secret_name,title,input,status,result,created_at,updated_at",
-                params![owner, data.target, data.secret_id, name, data.title, data.input, time],
+                params![
+                    owner,
+                    data.target,
+                    data.secret_id,
+                    name,
+                    data.title,
+                    data.input,
+                    time
+                ],
                 approval,
             )?))
         })

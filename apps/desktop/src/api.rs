@@ -342,9 +342,11 @@ impl Api {
                 )?;
                 Ok(Update::Forwarded(id, bot_id))
             }
-            Request::Settings(body) => {
-                Ok(Update::Settings(self.call(Method::PATCH, "settings", body)?))
-            }
+            Request::Settings(body) => Ok(Update::Settings(self.call(
+                Method::PATCH,
+                "settings",
+                body,
+            )?)),
             Request::Runs(id) => Ok(Update::Runs(id, self.get(&format!("routines/{id}/runs"))?)),
             Request::RunNow(id) => Ok(Update::Ran(self.call(
                 Method::POST,

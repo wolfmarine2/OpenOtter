@@ -58,9 +58,13 @@ export const avatar = (name, id = 0) => html`<span aria-hidden="true" class="ava
 export const ok = text => html`<span class="tag live">${text}</span>`;
 export const muted = text => html`<span class="tag">${text}</span>`;
 export const errorBox = html`<p role="alert" class="error"></p>`;
+let timeZone;
+export function setTimezone(zone) {
+  timeZone = zone === "auto" ? undefined : zone;
+}
 export function when(seconds) {
   const date = new Date(seconds * 1000);
-  return date.toLocaleString("zh-CN", {dateStyle: "medium", timeStyle: "short"});
+  return date.toLocaleString(document.documentElement.lang, {timeZone, dateStyle: "medium", timeStyle: "short"});
 }
 export const shareUrl = page => location.origin + "/share/" + encodeURIComponent(page.share_id);
-export const byId = (items, id) => items.find(item => item.id === id);
+export const byId = (items, id) => items?.find(item => item.id === id);

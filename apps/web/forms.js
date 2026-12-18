@@ -1,4 +1,4 @@
-import { html, icon, brand, button, errorBox, avatar, role, shareUrl } from "./ui.js";
+import { html, icon, brand, button, errorBox, avatar, shareUrl } from "./ui.js";
 
 export const templates = [
   {icon: "pencil", name: "写作搭档", hint: "梳理想法，打磨文字", instructions: "你是一位中文编辑。先了解读者与写作目标，再给出清晰自然的改写，保留原意并解释关键修改。"},
@@ -64,13 +64,16 @@ function editor(type, fields, id, submit = "保存", canDelete = true) {
     </form>`;
 }
 
-export function botForm(bot = {}, models = []) {
+export function botForm(bot = {}, models = [], spaces = []) {
   return modal(bot.id ? "编辑助手" : "创建助手", editor("bot", html`
     <label>助手名称<input name="name" required maxlength="40" value="${bot.name}" placeholder="例如，写作搭档"></label>
     <small>名称需唯一，不能包含空白字符或 @。</small>
+    <label>所属空间<select name="space_id"><option value="">未分配</option>
+      ${spaces.map(space => html`<option value="${space.id}" ${bot.space_id === space.id ? "selected" : ""}>${space.name}</option>`)}
+    </select></label>
     ${models.length > 0 && html`
       <label>模型<select name="model">
-        <option value="">使用实例默认模型</option>
+        <option value="">跟随个人设置</option>
         ${models.map(model => html`<option value="${model}" ${bot.model === model ? "selected" : ""}>${model}</option>`)}
       </select></label>`}
     <label>角色指令<textarea name="instructions" rows="5" maxlength="8000" required placeholder="描述助手的职责、回复风格和工作方式。">${bot.instructions}</textarea></label>
@@ -147,20 +150,18 @@ export const passwordForm = modal("修改密码", editor("password", html`
   <small>修改后，所有设备都需要重新登录。</small>
 `, null, "修改密码"));
 
-export function profile(user, info, installable) {
-  return modal("账号设置", html`
-    <div class="row">${avatar(user.username)}<div><h3>${user.username}</h3><p>${role(user)}</p></div></div>
-    <section class="note">
-      <strong>${info.demo ? "演示模式" : info.provider}</strong>
-      <p>${info.demo ? "此实例尚未连接模型，对话与任务将返回演示内容。" : info.model}</p>
-    </section>
-    ${installable && button("install", "安装 OpenOtter", "download", "outline")}
-    ${errorBox}
-    <footer>${button("logout", "退出登录", "logout", "danger push")}${button("password", "修改密码", "lock", "outline")}</footer>`);
+export function spaceForm(space = {}) {
+  const colors = {blue:"蓝色", purple:"紫色", orange:"橙色", green:"绿色", pink:"粉色", teal:"青色"};
+  return modal(space.id ? "编辑空间" : "新建空间", editor("space", html`
+    <label>空间名称<input name="name" required maxlength="60" value="${space.name}"></label>
+    <label>颜色<select name="color">${Object.entries(colors).map(([key,label]) => html`
+      <option value="${key}" ${space.color===key?"selected":""}>${label}</option>`)}
+    </select></label>
+    <small>删除空间会保留助手和会话。</small>`,space.id));
 }
 
 export function confirmDelete(type, id) {
-  const names = { chat:"对话和所有消息", bot:"助手及其记忆", routine:"定时任务和执行记录", page:"页面和分享链接" };
+  const names = { space:"空间", chat:"对话和所有消息", bot:"助手及其记忆、文件和待办", routine:"定时任务和执行记录", page:"页面和分享链接" };
   return modal("确认删除", html`
     <form data-form="delete" data-type="${type}" data-id="${id}">
       <p>确定要删除此${names[type]}吗？此操作无法撤销。</p>

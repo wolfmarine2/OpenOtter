@@ -1,7 +1,9 @@
 use crate::{
     api::{Request, Resource, Summary, Todo, Update, Workspace},
     editor::Dialog,
-    theme::{BLUE, INK, LINE, MUTED, PAPER, RED, TINT, card, danger, hint, primary, timestamp, title},
+    theme::{
+        BLUE, INK, LINE, MUTED, PAPER, RED, TINT, card, danger, hint, primary, timestamp, title,
+    },
 };
 use eframe::egui::{
     self, Align, Color32, Context, Frame, Label, Layout, RichText, ScrollArea, TextEdit,
@@ -323,7 +325,10 @@ impl Dashboard {
                     self.ui.dialog = Some(Dialog::chat(None, Some(bot.id)));
                     ui.close_menu();
                 }
-                ui.hyperlink_to("管理空间 ↗", format!("{}/#settings/spaces", self.data.server));
+                ui.hyperlink_to(
+                    "管理空间 ↗",
+                    format!("{}/#settings/spaces", self.data.server),
+                );
             });
         });
         ui.add(
@@ -437,12 +442,22 @@ impl Dashboard {
                 }
             });
         ui.separator();
-        if admin && navigation(ui, "用户管理", matches!(self.ui.view, View::Users | View::Audit)) {
+        if admin
+            && navigation(
+                ui,
+                "用户管理",
+                matches!(self.ui.view, View::Users | View::Audit),
+            )
+        {
             self.ui.request = Some(Request::Users);
         }
         ui.horizontal(|ui| {
             ui.spacing_mut().button_padding.x = 7.;
-            if ui.button("账户").on_hover_text(&self.data.me.username).clicked() {
+            if ui
+                .button("账户")
+                .on_hover_text(&self.data.me.username)
+                .clicked()
+            {
                 self.ui.view = View::Profile;
             }
             ui.hyperlink_to("连接应用 ↗", format!("{}/#apps", self.data.server));
@@ -475,78 +490,96 @@ impl Dashboard {
                 }
             });
         });
-        ScrollArea::vertical().id_salt(("bot", bot_id)).show(ui, |ui| {
-            let space = data.board.spaces.iter().find(|s| s.bot_ids.contains(&bot_id));
-            let color = space_color(space.map_or("orange", |s| &s.color));
-            ui.vertical_centered(|ui| {
-                let (rect, _) = ui.allocate_exact_size(vec2(56., 56.), egui::Sense::hover());
-                avatar(ui, rect.center(), color, 2.);
-                ui.heading(&bot.name);
-                if members.len() > 1 {
-                    ui.menu_button("切换助手", |ui| {
-                        for member in &data.bots {
-                            if members.contains(&member.id) && ui.button(&member.name).clicked() {
-                                self.ui.participant = Some(member.id);
-                                ui.close_menu();
+        ScrollArea::vertical()
+            .id_salt(("bot", bot_id))
+            .show(ui, |ui| {
+                let space = data
+                    .board
+                    .spaces
+                    .iter()
+                    .find(|s| s.bot_ids.contains(&bot_id));
+                let color = space_color(space.map_or("orange", |s| &s.color));
+                ui.vertical_centered(|ui| {
+                    let (rect, _) = ui.allocate_exact_size(vec2(56., 56.), egui::Sense::hover());
+                    avatar(ui, rect.center(), color, 2.);
+                    ui.heading(&bot.name);
+                    if members.len() > 1 {
+                        ui.menu_button("切换助手", |ui| {
+                            for member in &data.bots {
+                                if members.contains(&member.id) && ui.button(&member.name).clicked()
+                                {
+                                    self.ui.participant = Some(member.id);
+                                    ui.close_menu();
+                                }
                             }
-                        }
-                    });
-                }
-            });
-            ui.add_space(12.);
-            ui.label(hint("电脑"));
-            Frame::new().fill(PAPER).inner_margin(12).corner_radius(15).show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                ui.label(hint("管理这位助手可用的文本资料。"));
-                ui.hyperlink_to("打开文件工作区 ↗", format!("{}/#computer/{bot_id}", data.server));
-            });
-            ui.add_space(8.);
-            ui.label(hint("例行任务"));
-            if ui.button("＋ 新建例行任务").clicked() {
-                self.ui.dialog = Some(Dialog::routine(None, bot_id));
-            }
-            for job in data.routines.iter().filter(|r| r.bot_id == bot_id) {
-                if ui.link(&job.name).clicked() {
-                    self.ui.dialog = Some(Dialog::routine(Some(job), bot_id));
-                }
-            }
-            ui.add_space(8.);
-            ui.horizontal(|ui| {
-                ui.label(hint("待办"));
-                if ui.button("＋").on_hover_text("新建待办").clicked() {
-                    self.ui.dialog = Some(Dialog::Todo(Todo {
-                        id: 0,
-                        bot_id,
-                        title: String::new(),
-                        details: String::new(),
-                        done: false,
-                    }));
-                }
-            });
-            for item in data.board.todos.iter().filter(|t| t.bot_id == bot_id) {
-                Frame::new().fill(PAPER).inner_margin(10).corner_radius(14).show(ui, |ui| {
-                    ui.set_width(ui.available_width());
-                    let mut changed = item.clone();
-                    if ui.checkbox(&mut changed.done, &item.title).changed() {
-                        self.ui.request = Some(Dialog::Todo(changed).submit());
+                        });
                     }
-                    if !item.details.is_empty() {
-                        ui.label(hint(&item.details));
-                    }
-                    ui.horizontal(|ui| {
-                        if ui.small_button("编辑").clicked() {
-                            self.ui.dialog = Some(Dialog::Todo(item.clone()));
-                        }
-                        if ui.small_button("删除").clicked() {
-                            self.ui.dialog = Some(Dialog::Delete(
-                                Resource::Todo(item.id),
-                                item.title.clone(),
-                            ));
-                        }
-                    });
                 });
-            }
-        });
+                ui.add_space(12.);
+                ui.label(hint("电脑"));
+                Frame::new()
+                    .fill(PAPER)
+                    .inner_margin(12)
+                    .corner_radius(15)
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.label(hint("管理这位助手可用的文本资料。"));
+                        ui.hyperlink_to(
+                            "打开文件工作区 ↗",
+                            format!("{}/#computer/{bot_id}", data.server),
+                        );
+                    });
+                ui.add_space(8.);
+                ui.label(hint("例行任务"));
+                if ui.button("＋ 新建例行任务").clicked() {
+                    self.ui.dialog = Some(Dialog::routine(None, bot_id));
+                }
+                for job in data.routines.iter().filter(|r| r.bot_id == bot_id) {
+                    if ui.link(&job.name).clicked() {
+                        self.ui.dialog = Some(Dialog::routine(Some(job), bot_id));
+                    }
+                }
+                ui.add_space(8.);
+                ui.horizontal(|ui| {
+                    ui.label(hint("待办"));
+                    if ui.button("＋").on_hover_text("新建待办").clicked() {
+                        self.ui.dialog = Some(Dialog::Todo(Todo {
+                            id: 0,
+                            bot_id,
+                            title: String::new(),
+                            details: String::new(),
+                            done: false,
+                        }));
+                    }
+                });
+                for item in data.board.todos.iter().filter(|t| t.bot_id == bot_id) {
+                    Frame::new()
+                        .fill(PAPER)
+                        .inner_margin(10)
+                        .corner_radius(14)
+                        .show(ui, |ui| {
+                            ui.set_width(ui.available_width());
+                            let mut changed = item.clone();
+                            if ui.checkbox(&mut changed.done, &item.title).changed() {
+                                self.ui.request = Some(Dialog::Todo(changed).submit());
+                            }
+                            if !item.details.is_empty() {
+                                ui.label(hint(&item.details));
+                            }
+                            ui.horizontal(|ui| {
+                                if ui.small_button("编辑").clicked() {
+                                    self.ui.dialog = Some(Dialog::Todo(item.clone()));
+                                }
+                                if ui.small_button("删除").clicked() {
+                                    self.ui.dialog = Some(Dialog::Delete(
+                                        Resource::Todo(item.id),
+                                        item.title.clone(),
+                                    ));
+                                }
+                            });
+                        });
+                }
+            });
     }
 
     fn bots(&mut self, ui: &mut Ui) {
@@ -593,8 +626,14 @@ impl Dashboard {
         };
         ui.horizontal(|ui| {
             let width = ui.available_width();
-            let label = Label::new(title(&chat.title)).truncate().sense(egui::Sense::click());
-            if ui.add_sized([width - 90., 32.], label).on_hover_text("切换助手详情").clicked() {
+            let label = Label::new(title(&chat.title))
+                .truncate()
+                .sense(egui::Sense::click());
+            if ui
+                .add_sized([width - 90., 32.], label)
+                .on_hover_text("切换助手详情")
+                .clicked()
+            {
                 self.ui.inspector_closed = !self.ui.inspector_closed;
             }
             ui.menu_button("•••", |ui| {
@@ -650,14 +689,18 @@ impl Dashboard {
                                     if let Some(quote) = msg.reply_to.and_then(|target| {
                                         self.messages.iter().find(|m| m.id == target)
                                     }) {
-                                        let excerpt = quote.content.chars().take(64).collect::<String>();
+                                        let excerpt =
+                                            quote.content.chars().take(64).collect::<String>();
                                         ui.label(hint(format!("↳ {excerpt}")).color(muted));
                                     }
                                     let label = RichText::new(&msg.content).color(fg);
                                     ui.add(Label::new(label).wrap().selectable(true));
-                                    if let Some(bot) = self.data.bots.iter().find(|b| {
-                                        Some(b.id) == msg.forwarded_to
-                                    }) {
+                                    if let Some(bot) = self
+                                        .data
+                                        .bots
+                                        .iter()
+                                        .find(|b| Some(b.id) == msg.forwarded_to)
+                                    {
                                         ui.label(hint(format!("已发给 {}", bot.name)).color(muted));
                                     }
                                     if !msg.reaction.is_empty() {
@@ -677,7 +720,10 @@ impl Dashboard {
                                     ui.close_menu();
                                 }
                                 let reacted = !msg.reaction.is_empty();
-                                if ui.button(if reacted { "移除表情" } else { "点赞" }).clicked() {
+                                if ui
+                                    .button(if reacted { "移除表情" } else { "点赞" })
+                                    .clicked()
+                                {
                                     let reaction = if reacted { "" } else { "👍" };
                                     self.ui.request = Some(Request::React(msg.id, reaction.into()));
                                     ui.close_menu();
@@ -715,7 +761,7 @@ impl Dashboard {
         }
         let draft = self.ui.drafts.entry(id).or_default();
         Frame::new()
-            .stroke(egui::Stroke::new(1., LINE))
+            .stroke(egui::Stroke::new(1_f32, LINE))
             .corner_radius(22)
             .inner_margin(10)
             .show(ui, |ui| {
@@ -744,9 +790,11 @@ impl Dashboard {
                     });
                     ui.label(hint("Ctrl / ⌘ + Enter"));
                     let ready = !draft.trim().is_empty();
-                    let clicked = ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        ui.add_enabled(ready, primary("发送")).clicked()
-                    }).inner;
+                    let clicked = ui
+                        .with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            ui.add_enabled(ready, primary("发送")).clicked()
+                        })
+                        .inner;
                     if ready
                         && (clicked
                             || (input.has_focus()
@@ -1034,10 +1082,8 @@ struct Contact<'a> {
 impl Contact<'_> {
     fn show(&self, ui: &mut Ui) -> bool {
         let height = if self.compact { 44. } else { 57. };
-        let (rect, response) = ui.allocate_exact_size(
-            vec2(ui.available_width(), height),
-            egui::Sense::click(),
-        );
+        let (rect, response) =
+            ui.allocate_exact_size(vec2(ui.available_width(), height), egui::Sense::click());
         if self.active || response.hovered() || response.has_focus() {
             let fill = if self.active { 228 } else { 236 };
             ui.painter().rect_filled(rect, 13, Color32::from_gray(fill));
@@ -1057,12 +1103,19 @@ impl Contact<'_> {
         paint.text(
             center + vec2(48., 10.),
             egui::Align2::LEFT_CENTER,
-            self.preview.lines().next().unwrap_or_default().chars().take(70).collect::<String>(),
+            self.preview
+                .lines()
+                .next()
+                .unwrap_or_default()
+                .chars()
+                .take(70)
+                .collect::<String>(),
             egui::FontId::proportional(13.),
             MUTED,
         );
         if self.unread {
-            ui.painter().circle_filled(rect.right_center() - vec2(11., 0.), 4., BLUE);
+            ui.painter()
+                .circle_filled(rect.right_center() - vec2(11., 0.), 4., BLUE);
         }
         response.on_hover_text(self.name).clicked()
     }

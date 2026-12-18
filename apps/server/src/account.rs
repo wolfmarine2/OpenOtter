@@ -25,7 +25,10 @@ pub fn routes() -> Router<AppState> {
         .route("/api/devices", get(devices))
         .route("/api/devices/{id}", patch(rename_device).delete(revoke))
         .route("/api/organization", get(organizations).post(create_org))
-        .route("/api/organization/{id}", patch(rename_org).delete(remove_org))
+        .route(
+            "/api/organization/{id}",
+            patch(rename_org).delete(remove_org),
+        )
         .route("/api/organization/{id}/members", post(invite))
         .route("/api/organization/{id}/accept", post(accept))
         .route("/api/organization/{id}/members/{user}", delete(leave))

@@ -6,17 +6,17 @@ use crate::{
 use axum::{
     Json, Router,
     extract::{Path, State},
-    routing::{get, put, post},
+    routing::{get, post, put},
 };
 use openotter_protocol::{Bot, Chat, Message};
-use rusqlite::{OptionalExtension,Connection, Row, params};
+use rusqlite::{Connection, OptionalExtension, Row, params};
 use serde::Deserialize;
 use serde_json::Value;
 use std::collections::HashSet;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
-        .route("/api/messages/{id}/forward",post(forward))
+        .route("/api/messages/{id}/forward", post(forward))
         .route("/api/chats", get(list).post(create))
         .route("/api/chats/{id}", put(update).delete(remove))
         .route("/api/chats/{id}/messages", get(messages).post(send))
@@ -155,7 +155,9 @@ fn message(row: &Row<'_>) -> rusqlite::Result<Message> {
         author: row.get(2)?,
         content: row.get(3)?,
         created_at: row.get(4)?,
-        reply_to:row.get(5)?, forwarded_to:row.get(6)?,reaction:row.get(7)?,
+        reply_to: row.get(5)?,
+        forwarded_to: row.get(6)?,
+        reaction: row.get(7)?,
     })
 }
 
@@ -179,7 +181,7 @@ async fn messages(
         .await
 }
 
-fn speakers(db: &Connection, owner: i64, chat: &Chat) -> Result<Vec<(Bot,String)>> {
+fn speakers(db: &Connection, owner: i64, chat: &Chat) -> Result<Vec<(Bot, String)>> {
     chat.bot_ids
         .iter()
         .map(|id| crate::workspace::context(db, owner, *id))
@@ -204,11 +206,18 @@ struct Prompt {
 }
 
 #[derive(Deserialize)]
-struct Destination{bot_id:i64}
+struct Destination {
+    bot_id: i64,
+}
 
-async fn forward(auth:Auth,State(state):State<AppState>,Path(source):Path<i64>,Json(dest):Json<Destination>)->Result<Json<Value>>{
-    let owner=auth.user.id;
-    let bot_id=dest.bot_id;
+async fn forward(
+    auth: Auth,
+    State(state): State<AppState>,
+    Path(source): Path<i64>,
+    Json(dest): Json<Destination>,
+) -> Result<Json<Value>> {
+    let owner = auth.user.id;
+    let bot_id = dest.bot_id;
     let (content,name,existing)=state.db(move |db|{
         let bot=bots::find(db,owner,bot_id)?;
         let content:String=db.query_row("SELECT m.content FROM messages m JOIN chats c ON c.id=m.chat_id
@@ -219,11 +228,34 @@ async fn forward(auth:Auth,State(state):State<AppState>,Path(source):Path<i64>,J
             ORDER BY c.updated_at DESC,c.id DESC LIMIT 1",[owner,bot_id],|r|r.get(0)).optional()?;
         Ok((content,bot.name,chat_id))
     }).await?;
-    let chat_id=match existing{
-        Some(id)=>id,
-        None=>save(state.clone(),owner,None,Input{title:name, bot_ids:vec![bot_id]}).await?.0.id
+    let chat_id = match existing {
+        Some(id) => id,
+        None => {
+            save(
+                state.clone(),
+                owner,
+                None,
+                Input {
+                    title: name,
+                    bot_ids: vec![bot_id],
+                },
+            )
+            .await?
+            .0
+            .id
+        }
     };
-    let _=publish(auth,state,chat_id,Prompt{content,reply_to:None},Some((source,bot_id))).await?;
+    let _ = publish(
+        auth,
+        state,
+        chat_id,
+        Prompt {
+            content,
+            reply_to: None,
+        },
+        Some((source, bot_id)),
+    )
+    .await?;
     Ok(Json(serde_json::json!({"chat_id":chat_id,"bot_id":bot_id})))
 }
 
@@ -233,10 +265,16 @@ async fn send(
     Path(id): Path<i64>,
     Json(prompt): Json<Prompt>,
 ) -> Result<Json<Vec<Message>>> {
-    publish(auth,state,id,prompt,None).await
+    publish(auth, state, id, prompt, None).await
 }
 
-async fn publish(auth:Auth,state:AppState,id:i64,prompt:Prompt,forwarded:Option<(i64,i64)>)->Result<Json<Vec<Message>>>{
+async fn publish(
+    auth: Auth,
+    state: AppState,
+    id: i64,
+    prompt: Prompt,
+    forwarded: Option<(i64, i64)>,
+) -> Result<Json<Vec<Message>>> {
     let input = prompt.content.trim().to_string();
     validate(&input, "消息", 12_000)?;
     let owner = auth.user.id;
@@ -262,20 +300,31 @@ async fn publish(auth:Auth,state:AppState,id:i64,prompt:Prompt,forwarded:Option<
             Ok((chat, participants, history, quote))
         })
         .await?;
-    let targeted = participants.iter().any(|(bot,_)| mentioned(&input, &bot.name));
+    let targeted = participants
+        .iter()
+        .any(|(bot, _)| mentioned(&input, &bot.name));
     let mut turn = vec![Message {
         id: 0,
         role: "user".into(),
         author: auth.user.username,
         content: input.clone(),
-        created_at: now(),reply_to:prompt.reply_to,forwarded_to:None,reaction:String::new(),
+        created_at: now(),
+        reply_to: prompt.reply_to,
+        forwarded_to: None,
+        reaction: String::new(),
     }];
-    for (bot,reference) in participants
+    for (bot, reference) in participants
         .iter()
-        .filter(|(bot,_)| !targeted || mentioned(&input, &bot.name))
+        .filter(|(bot, _)| !targeted || mentioned(&input, &bot.name))
     {
-        let mut question = if state.model.info.demo {String::new()} else {reference.clone()};
-        if !quote.is_empty(){question.push_str(&format!("引用消息：{quote}\n\n回复："));}
+        let mut question = if state.model.info.demo {
+            String::new()
+        } else {
+            reference.clone()
+        };
+        if !quote.is_empty() {
+            question.push_str(&format!("引用消息：{quote}\n\n回复："));
+        }
         question.push_str(&input);
         if turn.len() > 1 {
             question.push_str("\n\n本轮其他机器人的回复：");
@@ -293,7 +342,10 @@ async fn publish(auth:Auth,state:AppState,id:i64,prompt:Prompt,forwarded:Option<
             role: "assistant".into(),
             author: bot.name.clone(),
             content,
-            created_at: now(), reply_to:None,forwarded_to:None,reaction:String::new(),
+            created_at: now(),
+            reply_to: None,
+            forwarded_to: None,
+            reaction: String::new(),
         });
     }
 

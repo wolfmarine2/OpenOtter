@@ -166,7 +166,7 @@ async fn history(
 struct Job {
     run_id: i64,
     bot: Bot,
-    reference:String,
+    reference: String,
     prompt: String,
 }
 
@@ -196,12 +196,12 @@ fn reserve(db: &mut Connection, owner: i64, id: i64, automatic: bool, time: i64)
     if count == 0 {
         return Err(Error::conflict("此任务正在执行"));
     }
-    let (bot,reference)=crate::workspace::context(&tx,owner,task.bot_id)?;
+    let (bot, reference) = crate::workspace::context(&tx, owner, task.bot_id)?;
     let job = Job {
         run_id: tx.last_insert_rowid(),
         bot,
         reference,
-        prompt:task.prompt,
+        prompt: task.prompt,
     };
     tx.commit()?;
     Ok(job)
@@ -211,7 +211,11 @@ async fn execute(state: AppState, owner: i64, id: i64, automatic: bool) -> Resul
     let job = state
         .db(move |db| reserve(db, owner, id, automatic, now()))
         .await?;
-    let prompt=if state.model.info.demo {job.prompt} else {job.reference + &job.prompt};
+    let prompt = if state.model.info.demo {
+        job.prompt
+    } else {
+        job.reference + &job.prompt
+    };
     let (status, output) = match state.model.reply(&job.bot, &[], &prompt).await {
         Ok(answer) => ("success", answer),
         Err(err) => ("error", err.to_string()),
