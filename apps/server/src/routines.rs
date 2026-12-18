@@ -195,10 +195,11 @@ fn reserve(db: &mut Connection, owner: i64, id: i64, automatic: bool, time: i64)
     if count == 0 {
         return Err(Error::conflict("此任务正在执行"));
     }
+    let (bot,reference)=crate::workspace::context(&tx,owner,task.bot_id)?;
     let job = Job {
         run_id: tx.last_insert_rowid(),
-        bot: bots::find(&tx, owner, task.bot_id)?,
-        prompt: task.prompt,
+        bot,
+        prompt: reference + &task.prompt,
     };
     tx.commit()?;
     Ok(job)

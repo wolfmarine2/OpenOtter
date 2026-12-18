@@ -14,17 +14,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: rustup update stable && rustup default stable && rustup component add rustfmt clippy
-      - name: Collect formatting patch for review
-        if: github.ref == 'refs/heads/workspace-v0.2.0'
+      - name: Format Rust on the workspace preparation branch
+        if: github.ref == 'refs/heads/workspace-v0.2.0' && github.event_name == 'push'
         run: |
           cargo fmt --all
-          git diff -- '*.rs' > "$RUNNER_TEMP/rustfmt.patch"
-      - uses: actions/upload-artifact@v4
-        if: github.ref == 'refs/heads/workspace-v0.2.0'
-        with:
-          name: rustfmt
-          path: ${{ runner.temp }}/rustfmt.patch
+          git diff --name-only
+          git diff -- '*.rs' | base64 -w 2048 | sed 's/^/RUSTFMT /'
       - run: cargo fmt --all --check
+      - name: Verify JavaScript modules
+        run: for script in apps/web/*.js; do node --input-type=module --check < "$script"; done
+      - uses: Swatinem/rust-cache@v2
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo build --workspace --locked
       - run: cargo test --workspace --locked
@@ -34,7 +33,17 @@ jobs:
           python-version: '3.12'
       - run: python3 -B -m unittest discover -s tests -v
       - run: python3 -m pip install playwright && python3 -m playwright install chromium --with-deps
+      - run: sudo apt-get update -qq && sudo apt-get install -y fonts-noto-cjk
       - run: python3 -B tests/web_smoke.py
+        env:
+          OPENOTTER_SCREENSHOTS: ${{ runner.temp }}
+      - name: Collect browser previews on isolated test data
+        if: always()
+        run: |
+          for f in "$RUNNER_TEMP"/otter-*.jpg; do
+            test -f "$f" || continue
+            base64 -w 2048 "$f" | sed "s/^/$(basename "$f") /"
+          done
       - run: docker compose --env-file .env.example config --quiet
 
   desktop:
@@ -45,4 +54,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: rustup update stable && rustup default stable
+      - uses: Swatinem/rust-cache@v2
       - run: cargo check --locked -p openotter-desktop -p openotter-cli

@@ -190,7 +190,7 @@ fn session_user(db: &Connection, token_hash: &str) -> Result<User> {
 
 pub struct Auth {
     pub user: User,
-    token_hash: String,
+    pub(crate) token_hash: String,
 }
 
 impl FromRequestParts<AppState> for Auth {
@@ -202,10 +202,13 @@ impl FromRequestParts<AppState> for Auth {
             .ok_or_else(|| Error::unauthorized(INVALID_SESSION))?;
         state
             .db(move |db| {
-                Ok(Self {
-                    user: session_user(db, &token_hash)?,
-                    token_hash,
-                })
+                let user = session_user(db, &token_hash)?;
+                db.execute(
+                    "UPDATE devices SET last_seen=?1 WHERE last_seen<=?1-60
+                     AND session_id=(SELECT id FROM sessions WHERE token_hash=?2)",
+                    params![now(), token_hash],
+                )?;
+                Ok(Self { user, token_hash })
             })
             .await
     }
@@ -266,7 +269,11 @@ async fn verify_credentials(
     .await
 }
 
-async fn authenticate(state: &AppState, credentials: Credentials) -> Result<(User, String)> {
+async fn authenticate(
+    state: &AppState,
+    credentials: Credentials,
+    kind: &'static str,
+) -> Result<(User, String)> {
     let (id, encoded) = verify_credentials(state, credentials.username, credentials.password)
         .await?
         .ok_or_else(|| Error::unauthorized(INVALID_LOGIN))?;
@@ -296,6 +303,11 @@ async fn authenticate(state: &AppState, credentials: Credentials) -> Result<(Use
                 "INSERT INTO sessions(token_hash, user_id, expires_at) VALUES (?,?,?)",
                 params![token_hash, id, now() + SESSION_SECONDS],
             )?;
+            tx.execute(
+                "INSERT INTO devices(session_id,kind,name,created_at,last_seen)
+                 VALUES(?,?,?,?4,?4)",
+                params![tx.last_insert_rowid(), kind, "", now()],
+            )?;
             tx.commit()?;
             Ok(user)
         })
@@ -307,7 +319,7 @@ async fn login(
     State(state): State<AppState>,
     Json(body): Json<Credentials>,
 ) -> Result<(HeaderMap, Json<Session>)> {
-    let (user, raw) = authenticate(&state, body).await?;
+    let (user, raw) = authenticate(&state, body, "web").await?;
     Ok((
         cookie(&raw, state.secure_cookies)?,
         Json(Session { user, token: None }),
@@ -318,7 +330,7 @@ async fn token(
     State(state): State<AppState>,
     Json(body): Json<Credentials>,
 ) -> Result<Json<Session>> {
-    let (user, raw) = authenticate(&state, body).await?;
+    let (user, raw) = authenticate(&state, body, "client").await?;
     Ok(Json(Session {
         user,
         token: Some(raw),
