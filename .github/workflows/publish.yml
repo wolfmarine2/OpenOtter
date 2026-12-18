@@ -1,65 +1,155 @@
-name: Publish OpenOtter v0.1.0
+name: Publish OpenOtter v0.2.0
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish.yml]
 
 permissions:
-  contents: write
-  packages: write
-
-concurrency: publish-openotter-0.1.0
+  contents: read
+concurrency: publish-openotter-0.2.0
+env:
+  IMAGE: ghcr.io/wolfmarine2/openotter:0.2.0
+  REVISION: ${{ github.sha }}
 
 jobs:
-  publish:
+  clients:
     if: github.repository == 'wolfmarine2/OpenOtter' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    env:
-      IMAGE: ghcr.io/wolfmarine2/openotter:0.1.0
-      REVISION: 3725ffcc0836885a6b90e774d0905cbb2ef63de1
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: refs/tags/v0.1.0
+          ref: ${{ env.REVISION }}
           persist-credentials: false
-      - name: Verify tag and build
+      - run: rustup update stable && rustup default stable
+        shell: bash
+      - name: Build desktop and CLI
+        run: cargo build --release --locked -p openotter-desktop -p openotter-cli
+      - name: Package client binaries with notices
+        shell: bash
+        run: |
+          suffix=""
+          if [ "$RUNNER_OS" = Windows ]; then suffix=".exe"; fi
+          dir="OpenOtter-0.2.0-$RUNNER_OS-$RUNNER_ARCH"
+          mkdir "$dir"
+          cp "target/release/openotter$suffix" "target/release/openotter-desktop$suffix" LICENSE NOTICE README.md "$dir/"
+          cp apps/desktop/README.md "$dir/Desktop.md"
+          cp apps/cli/README.md "$dir/CLI.md"
+          if [ "$RUNNER_OS" = Windows ]; then
+            python -m zipfile -c "$dir.zip" "$dir"
+          else
+            tar -czf "$dir.tar.gz" "$dir"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clients-${{ runner.os }}
+          path: |
+            OpenOtter-0.2.0-*.zip
+            OpenOtter-0.2.0-*.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+
+  container:
+    if: github.repository == 'wolfmarine2/OpenOtter' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.REVISION }}
+          persist-credentials: false
+      - name: Build verified source
         run: |
           test "$(git rev-parse HEAD)" = "$REVISION"
-          git archive --prefix=OpenOtter/ --format=zip -o OpenOtter-0.1.0-source.zip HEAD
+          git archive --prefix=OpenOtter/ --format=zip -o OpenOtter-0.2.0-source.zip HEAD
           docker build --platform linux/amd64 --provenance=false -f deploy/Dockerfile -t "$IMAGE" \
             --label org.opencontainers.image.source=https://github.com/wolfmarine2/OpenOtter \
             --label org.opencontainers.image.revision="$REVISION" \
-            --label org.opencontainers.image.version=0.1.0 .
-      - name: Verify first startup
+            --label org.opencontainers.image.version=0.2.0 .
+      - name: Verify a fresh administrator session and embedded assets
         run: |
-          OPENOTTER_ADMIN_PASSWORD="$(openssl rand -hex 24)" docker run --rm -d \
-            --name otter-test -p 127.0.0.1:3000:3000 -e OPENOTTER_ADMIN_PASSWORD "$IMAGE"
+          export OPENOTTER_ADMIN_PASSWORD="$(openssl rand -hex 24)"
+          docker run --rm -d --name otter-test -p 127.0.0.1:3000:3000 -e OPENOTTER_ADMIN_PASSWORD "$IMAGE"
           trap 'docker stop otter-test' EXIT
-          curl --retry 20 --retry-all-errors --retry-delay 1 --max-time 3 -fsS \
-            -o "$RUNNER_TEMP/health.json" http://127.0.0.1:3000/api/health || {
-              docker logs otter-test
-              exit 1
-            }
-          jq -e '.ok == true' "$RUNNER_TEMP/health.json"
+          base=http://127.0.0.1:3000
+          curl --retry 20 --retry-all-errors --retry-delay 1 --max-time 3 -fsS "$base/api/health" | jq -e '.ok'
+          jq -n '{username:"admin",password:env.OPENOTTER_ADMIN_PASSWORD}' | \
+            curl -fsS -H "Content-Type: application/json" --data-binary @- -c "$RUNNER_TEMP/session" "$base/api/login" | jq -e '.user.role=="superadmin"'
+          curl -fsS -b "$RUNNER_TEMP/session" "$base/api/settings" | jq -e '.version=="0.2.0"'
+          curl -fsS -b "$RUNNER_TEMP/session" "$base/api/workspace" | jq -e '.todos==[]'
+          for f in apps/web/*; do
+            test -f "$f" || continue
+            curl -fsS "$base/$(basename "$f")" | cmp - "$f"
+          done
       - name: Package offline image
         run: |
-          docker tag "$IMAGE" openotter:0.1.0
-          docker save openotter:0.1.0 | gzip -n > OpenOtter-0.1.0-linux-amd64.docker.tar.gz
-          sha256sum OpenOtter-0.1.0-* > OpenOtter-SHA256SUMS.txt
-      - name: Create prerelease
+          docker tag "$IMAGE" openotter:0.2.0
+          docker save openotter:0.2.0 | gzip -n > OpenOtter-0.2.0-linux-amd64.docker.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: server
+          path: OpenOtter-0.2.0-*
+          retention-days: 1
+
+  publish:
+    needs: [clients, container]
+    permissions:
+      contents: write
+      packages: write
+      actions: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.REVISION }}
+          persist-credentials: false
+      - name: Confirm the matching main-branch CI passed
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view v0.1.0 >/dev/null 2>&1; then
-            echo 'Existing release left unchanged'
-            exit 0
+          for attempt in $(seq 1 60); do
+            status="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$REVISION&event=push" --jq '.workflow_runs[0].conclusion // "pending"')"
+            if [ "$status" = success ]; then exit 0; fi
+            if [ "$status" != pending ]; then echo "CI concluded with $status"; exit 1; fi
+            sleep 10
+          done
+          exit 1
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+          path: dist
+      - name: Check revision and release assets
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$REVISION"
+          if gh release view v0.2.0 >/dev/null 2>&1; then
+            echo "Existing prerelease will not be replaced"
+            exit 1
           fi
-          gh release create v0.1.0 --verify-tag --prerelease --title 'OpenOtter v0.1.0' \
-            --notes-file docs/releases/v0.1.0.md OpenOtter-0.1.0-* OpenOtter-SHA256SUMS.txt
+          test "$(ls OpenOtter-0.2.0-* | wc -l)" -eq 5
+          sha256sum OpenOtter-0.2.0-* > OpenOtter-SHA256SUMS.txt
+          docker load -i OpenOtter-0.2.0-linux-amd64.docker.tar.gz
+          docker tag openotter:0.2.0 "$IMAGE"
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Publish and verify image
+      - name: Publish and check anonymous access
         run: |
           docker push "$IMAGE"
-          docker pull "$IMAGE"
+          docker --config "$(mktemp -d)" pull "$IMAGE"
+          test "$(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$IMAGE")" = "$REVISION"
+      - name: Publish GitHub prerelease
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create v0.2.0 --target "$REVISION" --prerelease --title 'OpenOtter v0.2.0' \
+            --notes-file docs/releases/v0.2.0.md dist/OpenOtter-0.2.0-* dist/OpenOtter-SHA256SUMS.txt
+          gh release view v0.2.0 --json url,isPrerelease,assets --jq '{url,isPrerelease,assets:[.assets[].name]}'
+          test "$(gh api repos/wolfmarine2/OpenOtter/commits/v0.2.0 --jq .sha)" = "$REVISION"
