@@ -55,7 +55,7 @@ function stamp(seconds,prefs) {
 function chatEntry(state, bot, chat) {
   const title = bot?.name || chat.title;
   const selected = chat && state.chat?.id === chat.id;
-  const label = chat?.preview || bot?.instructions || t("开始群聊","Start a group chat");
+  const label = chat?.preview?.replace(/^#{1,6}\s+|\*\*|`/g, "").replace(/\s+/g, " ") || bot?.instructions || t("开始群聊","Start a group chat");
   const action = chat
     ? html`href="#chat/${chat.id}"`
     : html`type="button" data-action="chat-with" data-id="${bot.id}"`;

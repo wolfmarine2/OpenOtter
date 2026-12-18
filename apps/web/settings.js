@@ -13,6 +13,11 @@ function applyPreferences(prefs) {
   root.dataset.theme = resolvedTheme(root.dataset.themeChoice);
   root.dataset.density = prefs.density || "comfortable";
   root.dataset.style = prefs.style || "original";
+  // A zone saved on another device can be missing from this browser's tzdata.
+  if (prefs.timezone && prefs.timezone !== "auto") {
+    try { new Intl.DateTimeFormat("en", {timeZone:prefs.timezone}); }
+    catch { prefs.timezone = "auto"; }
+  }
   root.dataset.timezone = prefs.timezone || "auto";
   const favicon = document.querySelector('link[rel="icon"]');
   if (favicon) favicon.href = iconUrl(prefs.icon ?? 0);
@@ -103,15 +108,23 @@ function openSettings(ctx, initial = "general") {
       }
     }
     if (!dialog.open) return;
+    // Preserve unsubmitted account edits when changing language or appearance.
+    const account = editing && !Object.hasOwn(changes,"display_name") ?
+      dialog.querySelector("form[data-editor=account]") : null;
+    const draft = account && new FormData(account);
     const prefs = await ctx.api("settings","PATCH",changes);
     state.settings = prefs;
-    editing = false;
+    editing = Boolean(draft);
     applyPreferences(prefs);
     ctx.refreshSettings();
     if (!dialog.open) return;
     const top = dialog.querySelector(".prefs-content").scrollTop;
     if (changes.language) paintFrame();
     await display();
+    if (draft) {
+      const form = dialog.querySelector("form[data-editor=account]");
+      if (form) for (const [key,value] of draft) form.elements.namedItem(key).value = value;
+    }
     dialog.querySelector(".prefs-content").scrollTop = top;
   }
 
@@ -196,6 +209,8 @@ function openSettings(ctx, initial = "general") {
     }
   }
 
+  // Workspace shortcuts must not open another dialog over this editor.
+  dialog.addEventListener("keydown", e => e.stopPropagation());
   dialog.addEventListener("click", event => {
     const button = event.target.closest("button");
     if (!button) {

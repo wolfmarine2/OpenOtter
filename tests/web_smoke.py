@@ -54,7 +54,7 @@ class Web(ServerCase):
             page.locator(".own").hover()
             page.locator('.own [data-action=message-menu]').click()
             page.locator('[data-action=forward]').click()
-            page.locator('[data-action=forward-bot]').first.click()
+            page.locator('[data-action=forward-bot]').filter(has_text="测试工程师").click()
             expect(page.locator(".ot-receipt")).to_be_visible()
             page.locator(".reply").hover()
             page.locator('.reply [data-action=reactions]').click()
@@ -68,21 +68,26 @@ class Web(ServerCase):
 
             # Test-only content for layout checks and documentation captures.
             with sqlite3.connect(Path(self.tmp.name) / "test.sqlite") as db:
+                db.execute("UPDATE messages SET content='请整理新人引导和协作流程的内测建议' WHERE id=1")
+                db.execute("UPDATE messages SET content='已列出三条主流程和两个边界场景。' WHERE chat_id=6 AND role='assistant'")
                 db.execute("UPDATE messages SET content=? WHERE chat_id=1 AND role='assistant' AND id=(SELECT min(id) FROM messages WHERE role='assistant')",
                            ("建议先让一组新成员独立走完入门流程。我会重点看他们在哪里停下来，以及哪些提示能帮助他们继续。",))
                 db.execute("UPDATE messages SET content=? WHERE chat_id=1 AND role='assistant' AND id=(SELECT max(id) FROM messages WHERE chat_id=1)",
-                    ("## 内测计划\\n\\n本次从 **首次进入工作区** 开始，记录用户顺利发出第一条消息所需的时间。\\n\\n"
-                     "1. **创建空间**。观察用户能否找到新建入口，确认分组颜色和名称是否方便辨认。\\n"
-                     "2. **邀请成员**。在不同设备上接受邀请，核对组织成员列表和各自的访问范围。\\n"
-                     "3. **协作交接**。把一条带有上下文的消息转发给另一位助手，检查转发回执，再用引用回复追问细节。\\n\\n"
-                     "## 记录与验收\\n\\n- 记录首次成功发送消息的时间和每一步的点击次数。\\n"
-                     "- 同步收集桌面端和移动端反馈，整理到 `feedback.md`。\\n"
-                     "- 给每个问题补上复现步骤、预期结果和实际表现。\\n\\n"
+                    ("## 内测计划\n\n本次从 **首次进入工作区** 开始，记录用户顺利发出第一条消息所需的时间。\n\n"
+                     "1. **创建空间**。观察用户能否找到新建入口，确认分组颜色和名称是否方便辨认。\n"
+                     "2. **邀请成员**。在不同设备上接受邀请，核对组织成员列表和各自的访问范围。\n"
+                     "3. **协作交接**。把一条带有上下文的消息转发给另一位助手，检查转发回执，再用引用回复追问细节。\n\n"
+                     "## 记录与验收\n\n- 记录首次成功发送消息的时间和每一步的点击次数。\n"
+                     "- 同步收集桌面端和移动端反馈，整理到 `feedback.md`。\n"
+                     "- 给每个问题补上复现步骤、预期结果和实际表现。\n\n"
                      "**建议先试跑一次**，确认访谈提纲和记录方式后再安排下一组。",))
                 db.execute("INSERT INTO todos(owner_id,bot_id,title,details,done,created_at) VALUES(1,1,?,?,0,?)",
                            ("准备工作区内测", "周五前确认参与人员，安排两轮观察。记录新成员从登录到创建第一位助手的完整流程。",int(time.time())))
             page.reload()
             expect(page.locator(".reply").last).to_contain_text("内测计划")
+            expect(page.locator(".reply .ot-h2")).to_have_count(2)
+            expect(page.locator(".reply ol li")).to_have_count(3)
+            expect(page.locator(".reply ul li")).to_have_count(3)
             def capture(name):
                 folder = os.getenv("OPENOTTER_SCREENSHOTS")
                 if folder:
@@ -90,12 +95,16 @@ class Web(ServerCase):
                     page.screenshot(path=str(Path(folder)/f"otter-{name}.jpg"), quality=88, animations="disabled")
             page.mouse.move(1, 1)
             capture("workspace")
+            page.locator('[data-action=shell-search]').click()
+            page.locator('dialog input[type=search]').fill("访谈提纲")
+            page.locator('dialog .shell-result').first.click()
+            expect(page.locator(".message").last).to_be_in_viewport()
             page.locator('[data-action=shell-profile]').click()
             page.locator('[data-action=profile]').click()
             prefs = page.locator("#preferences")
             expect(prefs.locator("[data-tab]")).to_have_count(12)
             expect(prefs.locator("[data-pref=icon]")).to_have_count(12)
-            page.set_viewport_size({"width":1290,"height":950})
+            page.set_viewport_size({"width":1440,"height":1140})
             capture("settings")
             prefs.locator('[data-pref=theme][value=dark]').click()
             expect(page.locator("html")).to_have_attribute("data-theme","dark")
@@ -108,6 +117,7 @@ class Web(ServerCase):
             prefs.locator('[data-intent=close]').first.click()
             page.set_viewport_size({"width":390,"height":844})
             expect(page.locator(".composer")).to_be_visible()
+            capture("mobile")
             self.assertTrue(page.evaluate("document.documentElement.scrollWidth<=innerWidth"))
             browser.close()
 

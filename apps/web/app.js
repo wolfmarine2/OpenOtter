@@ -227,7 +227,7 @@ async function load() {
     });
     if (overlay || section === "assistant" || (section === "routines" && id)) {
       history.replaceState(null, "", "/#" + (next.chat ? "chat/"+next.chat.id : next.tab));
-      if (section === "settings") await settings(id);
+      if (section === "settings") await settings(id || "general");
       if (section === "apps") await integrations();
       if (section === "computer" && byId(bots,+id)) await computer(context(), byId(bots,+id));
       if (section === "assistant" && byId(bots,+id)) await handleClick({dataset:{action:"chat-with",id}});
