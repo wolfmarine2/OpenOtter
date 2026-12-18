@@ -18,7 +18,7 @@ fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("OpenOtter")
-            .with_inner_size([1150., 780.])
+            .with_inner_size([1380., 880.])
             .with_min_inner_size([880., 640.])
             .with_icon(icon),
         ..Default::default()

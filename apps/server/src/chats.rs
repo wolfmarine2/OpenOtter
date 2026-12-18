@@ -274,7 +274,7 @@ async fn publish(auth:Auth,state:AppState,id:i64,prompt:Prompt,forwarded:Option<
         .iter()
         .filter(|(bot,_)| !targeted || mentioned(&input, &bot.name))
     {
-        let mut question = reference.clone();
+        let mut question = if state.model.info.demo {String::new()} else {reference.clone()};
         if !quote.is_empty(){question.push_str(&format!("引用消息：{quote}\n\n回复："));}
         question.push_str(&input);
         if turn.len() > 1 {

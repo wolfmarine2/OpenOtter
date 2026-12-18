@@ -6,12 +6,12 @@ use eframe::egui::{
 };
 use std::path::PathBuf;
 
-pub const TEAL: Color32 = Color32::from_rgb(16, 86, 78);
-pub const MINT: Color32 = Color32::from_rgb(226, 240, 234);
-pub const PAPER: Color32 = Color32::from_rgb(246, 247, 244);
-pub const INK: Color32 = Color32::from_rgb(22, 47, 43);
-pub const MUTED: Color32 = Color32::from_rgb(100, 118, 114);
-pub const LINE: Color32 = Color32::from_rgb(223, 230, 226);
+pub const BLUE: Color32 = Color32::from_rgb(38, 143, 247);
+pub const TINT: Color32 = Color32::from_rgb(232, 243, 255);
+pub const PAPER: Color32 = Color32::from_rgb(245, 245, 245);
+pub const INK: Color32 = Color32::from_rgb(30, 30, 30);
+pub const MUTED: Color32 = Color32::from_rgb(107, 107, 107);
+pub const LINE: Color32 = Color32::from_rgb(232, 232, 232);
 pub const RED: Color32 = Color32::from_rgb(161, 49, 44);
 
 fn chinese_font() -> Option<FontData> {
@@ -55,16 +55,16 @@ pub fn install(ctx: &egui::Context) -> bool {
     style.visuals.window_fill = Color32::WHITE;
     style.visuals.extreme_bg_color = Color32::WHITE;
     style.visuals.faint_bg_color = PAPER;
-    style.visuals.selection.bg_fill = MINT;
-    style.visuals.selection.stroke = Stroke::new(1_f32, TEAL);
-    style.visuals.hyperlink_color = TEAL;
+    style.visuals.selection.bg_fill = TINT;
+    style.visuals.selection.stroke = Stroke::new(1_f32, BLUE);
+    style.visuals.hyperlink_color = BLUE;
     let widgets = &mut style.visuals.widgets;
     for (state, fill, border) in [
         (&mut widgets.noninteractive, Color32::WHITE, LINE),
         (&mut widgets.inactive, PAPER, LINE),
-        (&mut widgets.hovered, MINT, TEAL),
-        (&mut widgets.active, MINT, TEAL),
-        (&mut widgets.open, MINT, LINE),
+        (&mut widgets.hovered, TINT, BLUE),
+        (&mut widgets.active, TINT, BLUE),
+        (&mut widgets.open, TINT, LINE),
     ] {
         state.weak_bg_fill = fill;
         state.bg_fill = fill;
@@ -108,7 +108,7 @@ pub fn card() -> Frame {
 
 pub fn primary(text: &str) -> Button<'_> {
     Button::new(RichText::new(text).color(Color32::WHITE).strong())
-        .fill(TEAL)
+        .fill(BLUE)
         .stroke(Stroke::NONE)
 }
 

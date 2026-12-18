@@ -166,6 +166,7 @@ async fn history(
 struct Job {
     run_id: i64,
     bot: Bot,
+    reference:String,
     prompt: String,
 }
 
@@ -199,7 +200,8 @@ fn reserve(db: &mut Connection, owner: i64, id: i64, automatic: bool, time: i64)
     let job = Job {
         run_id: tx.last_insert_rowid(),
         bot,
-        prompt: reference + &task.prompt,
+        reference,
+        prompt:task.prompt,
     };
     tx.commit()?;
     Ok(job)
@@ -209,7 +211,8 @@ async fn execute(state: AppState, owner: i64, id: i64, automatic: bool) -> Resul
     let job = state
         .db(move |db| reserve(db, owner, id, automatic, now()))
         .await?;
-    let (status, output) = match state.model.reply(&job.bot, &[], &job.prompt).await {
+    let prompt=if state.model.info.demo {job.prompt} else {job.reference + &job.prompt};
+    let (status, output) = match state.model.reply(&job.bot, &[], &prompt).await {
         Ok(answer) => ("success", answer),
         Err(err) => ("error", err.to_string()),
     };

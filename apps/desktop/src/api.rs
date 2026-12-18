@@ -6,7 +6,50 @@ use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use std::{net::IpAddr, time::Duration};
 
+#[derive(serde::Deserialize)]
+pub struct Space {
+    pub name: String,
+    pub color: String,
+    pub bot_ids: Vec<i64>,
+}
+
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+pub struct Todo {
+    #[serde(skip_serializing)]
+    pub id: i64,
+    pub bot_id: i64,
+    pub title: String,
+    pub details: String,
+    pub done: bool,
+}
+
+#[derive(serde::Deserialize)]
+pub struct Summary {
+    pub id: i64,
+    pub preview: String,
+    pub unread: bool,
+}
+
+#[derive(Default, serde::Deserialize)]
+pub struct Board {
+    pub spaces: Vec<Space>,
+    pub summaries: Vec<Summary>,
+    pub todos: Vec<Todo>,
+}
+
+#[derive(Default, serde::Deserialize)]
+#[serde(default)]
+pub struct Preferences {
+    pub display_name: String,
+    pub email: String,
+    pub memory: String,
+    pub model: String,
+    pub density: String,
+}
+
 pub struct Workspace {
+    pub board: Board,
+    pub settings: Preferences,
     pub server: String,
     pub me: User,
     pub info: Info,
@@ -18,6 +61,7 @@ pub struct Workspace {
 
 #[derive(Clone, Copy)]
 pub enum Resource {
+    Todo(i64),
     Bot(i64),
     Chat(i64),
     Routine(i64),
@@ -28,6 +72,7 @@ pub enum Resource {
 impl Resource {
     fn path(self) -> (String, bool) {
         let (path, id) = match self {
+            Self::Todo(id) => ("todos", id),
             Self::Bot(id) => ("bots", id),
             Self::Chat(id) => ("chats", id),
             Self::Routine(id) => ("routines", id),
@@ -54,7 +99,10 @@ pub enum Request {
     Save(Resource, Value),
     Delete(Resource),
     Messages(i64),
-    Send(i64, String),
+    Send(i64, String, Option<i64>),
+    React(i64, String),
+    Forward(i64, i64),
+    Settings(Value),
     Runs(i64),
     RunNow(i64),
     Share(i64, bool),
@@ -67,6 +115,10 @@ pub enum Update {
     LoggedOut,
     PasswordChanged,
     Deleted(Resource),
+    Todo(Todo),
+    Reacted(i64, String),
+    Forwarded(i64, i64),
+    Settings(Preferences),
     Bot(Bot),
     Chat(Chat),
     Routine(Routine),
@@ -159,7 +211,7 @@ impl Api {
         if generation && path.ends_with("/messages") {
             // A group turn can call up to eight models sequentially.
             request = request.timeout(Duration::from_secs(8 * 90 + 30));
-        } else if generation && path.ends_with("/run") {
+        } else if generation && (path.ends_with("/run") || path.ends_with("/forward")) {
             request = request.timeout(Duration::from_secs(120));
         }
         if !self.token.is_empty() {
@@ -196,9 +248,22 @@ impl Api {
         self.call(Method::GET, path, Value::Null)
     }
 
+    fn read(&self, chat_id: i64, history: &[Message]) -> Result<()> {
+        if let Some(last) = history.last() {
+            self.call::<Value>(
+                Method::POST,
+                &format!("chats/{chat_id}/read"),
+                json!({"last_id":last.id}),
+            )?;
+        }
+        Ok(())
+    }
+
     fn workspace(&self, me: User) -> Result<Workspace> {
         Ok(Workspace {
             server: self.server.clone(),
+            board: self.get("workspace")?,
+            settings: self.get("settings")?,
             me,
             info: self.get("info")?,
             bots: self.get("bots")?,
@@ -234,6 +299,7 @@ impl Api {
                     Method::PUT
                 };
                 Ok(match resource {
+                    Resource::Todo(_) => Update::Todo(self.call(method, &path, body)?),
                     Resource::Bot(_) => Update::Bot(self.call(method, &path, body)?),
                     Resource::Chat(_) => Update::Chat(self.call(method, &path, body)?),
                     Resource::Routine(_) => Update::Routine(self.call(method, &path, body)?),
@@ -245,18 +311,40 @@ impl Api {
                 self.call::<Value>(Method::DELETE, &resource.path().0, json!({}))?;
                 Ok(Update::Deleted(resource))
             }
-            Request::Messages(id) => Ok(Update::History(
-                id,
-                self.get(&format!("chats/{id}/messages"))?,
-            )),
-            Request::Send(id, content) => Ok(Update::Sent(
-                id,
-                self.call(
+            Request::Messages(id) => {
+                let history: Vec<Message> = self.get(&format!("chats/{id}/messages"))?;
+                self.read(id, &history)?;
+                Ok(Update::History(id, history))
+            }
+            Request::Send(id, content, reply_to) => {
+                let turn: Vec<Message> = self.call(
                     Method::POST,
                     &format!("chats/{id}/messages"),
-                    json!({"content":content}),
-                )?,
-            )),
+                    json!({"content":content,"reply_to":reply_to}),
+                )?;
+                // A read receipt failure must never make a successful send look retryable.
+                let _ = self.read(id, &turn);
+                Ok(Update::Sent(id, turn))
+            }
+            Request::React(id, reaction) => {
+                self.call::<Value>(
+                    Method::PUT,
+                    &format!("messages/{id}/reaction"),
+                    json!({"reaction":reaction}),
+                )?;
+                Ok(Update::Reacted(id, reaction))
+            }
+            Request::Forward(id, bot_id) => {
+                self.call::<Value>(
+                    Method::POST,
+                    &format!("messages/{id}/forward"),
+                    json!({"bot_id":bot_id}),
+                )?;
+                Ok(Update::Forwarded(id, bot_id))
+            }
+            Request::Settings(body) => {
+                Ok(Update::Settings(self.call(Method::PATCH, "settings", body)?))
+            }
             Request::Runs(id) => Ok(Update::Runs(id, self.get(&format!("routines/{id}/runs"))?)),
             Request::RunNow(id) => Ok(Update::Ran(self.call(
                 Method::POST,
